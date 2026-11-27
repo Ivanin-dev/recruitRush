@@ -113,7 +113,7 @@ namespace RecruitRush
                     break;
                 case EnemyKind.Heavy: // slow and armored: needs damage per bullet, not bullet count
                     hp *= 5f;
-                    runSpeed = Mathf.Max(0.5f, runSpeed - 1.2f);
+                    runSpeed = Mathf.Max(0.4f, runSpeed - 1.5f);
                     scale = 1.45f;
                     uniform = HeavyUniform;
                     helmet = HeavyHelmet;
@@ -143,7 +143,7 @@ namespace RecruitRush
                 case EnemyKind.Shield:
                     e.shieldHp = e.shieldMax = hp * 4f;
                     hp *= 1.5f;
-                    runSpeed = Mathf.Max(0.8f, runSpeed - 0.6f);
+                    runSpeed = Mathf.Max(0.6f, runSpeed - 0.9f);
                     e.breachCost = 2;
                     e.halfWidth = 0.65f; // the shield is wider than a soldier: it screens whoever walks behind
                     e.depth = 0.5f;

@@ -614,7 +614,7 @@ namespace RecruitRush
                 {
                     BossKind.Juggernaut => BossJuggernaut.Create(field, bossPos, bossHp, Config.bossKills + 1, Config.bossInterval * 1.4f, sz + 7f, squad),
                     BossKind.Tank => BossTank.Create(field, bossPos, bossHp, Config.bossKills, Config.bossInterval, sz + 15f, squad),
-                    _ => BossHelicopter.Create(field, bossPos, Mathf.Round(bossHp * 0.35f / 10f) * 10f, // only hittable ~25% of the time (ramp jumps)
+                    _ => BossHelicopter.Create(field, bossPos, Mathf.Round(bossHp * 0.2f / 10f) * 10f, // only hittable on ramp jumps: much less HP
                         Config.bossKills + 1, Config.bossInterval * 1.6f, sz + 20f, squad),
                 };
                 gm.OnBossSpawned(boss);
@@ -744,7 +744,7 @@ namespace RecruitRush
             void Put(EnemyKind k, float x) => orders.Add(new Order { kind = k, x = Mathf.Clamp(x, -half, half) });
             float RandX() => Random.Range(-half, half);
             int n = s.count;
-            int elites = 2 + Config.level / 3;
+            int elites = Mathf.Min(2 + Config.level / 5, 4); // heavies / riflemen per elite wave (was 2 + level/3)
             bool bombers = Config.HasKamikaze;
             bool shields = Config.HasShields, grenades = Config.HasGrenadiers;
             // Shield bearers always lead (they screen the rest), spread across the lane.
@@ -771,7 +771,7 @@ namespace RecruitRush
                     for (int i = 0; i < elites; i++) Put(grenades && i % 2 == 1 ? EnemyKind.Grenadier : EnemyKind.Rifleman, RandX());
                     break;
                 case WaveMix.SwarmHeavy: // runners flood the gaps around a few heavies
-                    for (int i = 0; i < n; i++) Put(i % 7 == 0 ? EnemyKind.Heavy : EnemyKind.Runner, RandX());
+                    for (int i = 0; i < n; i++) Put(i % 10 == 0 ? EnemyKind.Heavy : EnemyKind.Runner, RandX());
                     break;
                 case WaveMix.Swarm: // half runners, half grunts: lots of small targets
                     for (int i = 0; i < n; i++) Put(i % 2 == 0 ? EnemyKind.Runner : EnemyKind.Grunt, RandX());
@@ -782,22 +782,22 @@ namespace RecruitRush
                     break;
                 case WaveMix.Snipers: // a screen (shields, later) and grunts, then a spread line of riflemen covering every sector
                     int rifles = Mathf.Min(3 + Config.level / 3, 7);
-                    if (shields) ShieldRow(3);
+                    if (shields) ShieldRow(2);
                     for (int i = 0; i < n - rifles; i++) Put(EnemyKind.Grunt, RandX());
                     for (int i = 0; i < rifles; i++)
                         Put(grenades && i == rifles / 2 ? EnemyKind.Grenadier : EnemyKind.Rifleman, -half + (i + 0.5f) * (2f * half / rifles));
                     break;
                 case WaveMix.Armor: // a wall of heavies (shields in front of them, later) with grunts tucked behind
                     if (shields) ShieldRow(2);
-                    int heavies = Mathf.Min(3 + Config.level / 3, 6);
+                    int heavies = Mathf.Min(2 + Config.level / 5, 4);
                     for (int i = 0; i < heavies; i++) Put(EnemyKind.Heavy, -half + (i + 0.5f) * (2f * half / heavies));
                     for (int i = 0; i < n - heavies; i++) Put(EnemyKind.Grunt, RandX());
                     break;
                 case WaveMix.Final: // everything at once
                     for (int i = 0; i < n; i++)
-                        Put(i % 8 == 0 ? EnemyKind.Heavy : bombers && i % 9 == 4 ? EnemyKind.Kamikaze : shields && i % 13 == 6 ? EnemyKind.Shield
+                        Put(i % 11 == 0 ? EnemyKind.Heavy : bombers && i % 9 == 4 ? EnemyKind.Kamikaze : shields && i % 17 == 6 ? EnemyKind.Shield
                             : grenades && i % 17 == 3 ? EnemyKind.Grenadier : i % 5 == 0 ? EnemyKind.Runner
-                            : i % 11 == 0 ? EnemyKind.Rifleman : EnemyKind.Grunt, RandX());
+                            : i % 13 == 7 ? EnemyKind.Rifleman : EnemyKind.Grunt, RandX());
                     break;
             }
 

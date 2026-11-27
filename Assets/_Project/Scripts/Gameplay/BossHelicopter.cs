@@ -135,7 +135,7 @@ namespace RecruitRush
         {
             rampTimer -= dt;
             if (rampTimer > 0f) return;
-            rampTimer = Enraged ? 3.6f : 4.6f;
+            rampTimer = Enraged ? 3f : 3.8f;
             float lim = WorldBuilder.HalfWidth - 2.2f;
             float x = Mathf.Clamp(squad.transform.position.x + Random.Range(-3.5f, 3.5f), -lim, lim);
             JumpRamp.Spawn(transform.parent, x, squad.transform.position.z + 26f, squad);
