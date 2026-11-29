@@ -60,6 +60,7 @@ namespace RecruitRush
         public BossTank bossTank;
         public BossHelicopter bossHelicopter;
         public StrafeMark strafeMark;
+        public HudView hud;
 
         [Header("Soldier models (nested in the unit prefabs; the lobby portrait uses them directly)")]
         public GameObject playerSoldier;

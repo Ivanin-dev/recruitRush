@@ -17,10 +17,11 @@ namespace RecruitRush
         const float ContourWidth = 0.05f;
         static readonly Dictionary<Icon, Sprite> Cache = new();
 
-        public static Sprite Get(Icon icon)
+        /// <summary>The theme's own art for <paramref name="icon"/>, or null.</summary>
+        public static Sprite Override(Icon icon)
         {
             var t = UiTheme.Current;
-            Sprite custom = icon switch
+            return icon switch
             {
                 Icon.Coin => t.coinIcon,
                 Icon.Soldier => t.soldierIcon,
@@ -33,6 +34,11 @@ namespace RecruitRush
                 Icon.Pause => t.pauseIcon,
                 _ => null
             };
+        }
+
+        public static Sprite Get(Icon icon)
+        {
+            var custom = Override(icon);
             if (custom) return custom;
             if (Cache.TryGetValue(icon, out var s) && s) return s;
             s = Build(icon);

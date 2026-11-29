@@ -64,7 +64,7 @@ namespace RecruitRush
         static Sprite rounded, circle, bevel, inset, soft, sheen, ring;
         static Material textMaterial, titleFaceMaterial, titleBackMaterial;
         static TMP_FontAsset displayFont;
-        static bool displayFontTried;
+        static bool displayFontMissing;
         static readonly System.Collections.Generic.Dictionary<Color32, Material> InkMaterials = new();
 
         public static UiTheme T => UiTheme.Current;
@@ -579,10 +579,12 @@ namespace RecruitRush
         {
             get
             {
-                if (displayFont || displayFontTried) return displayFont;
-                displayFontTried = true;
+                // The runtime asset is destroyed when Play Mode ends while statics survive (domain reload is off), so
+                // only a missing TTF is remembered.
+                if (displayFont || displayFontMissing) return displayFont;
                 var ttf = T.displayFontSource ? T.displayFontSource
                     : string.IsNullOrEmpty(T.displayFontResource) ? null : Resources.Load<UnityEngine.Font>(T.displayFontResource);
+                displayFontMissing = !ttf;
                 if (!ttf) return null;
                 displayFont = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
                     AtlasPopulationMode.Dynamic);

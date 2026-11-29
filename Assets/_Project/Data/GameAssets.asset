@@ -56,6 +56,7 @@ MonoBehaviour:
   bossTank: {fileID: 7681180561170392139, guid: 294247c847f0a374c9268a8fd231176a, type: 3}
   bossHelicopter: {fileID: 7783985592020949406, guid: 17f49ace1299f014a87176dc566403d0, type: 3}
   strafeMark: {fileID: 6916770454381834577, guid: 2fa803447fb9f3b408199eb6d66b0373, type: 3}
+  hud: {fileID: 2626685418522830843, guid: 9437e87f9b4a56c4c919f84977bc8bcb, type: 3}
   playerSoldier: {fileID: 132888, guid: aa05473e4d04e834eb7a29b53251c8cf, type: 3}
   enemySoldier: {fileID: 100632, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
   heavySoldier: {fileID: 187294, guid: c119a327e0fdf4f4890b2d98da9e2914, type: 3}
