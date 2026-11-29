@@ -21,8 +21,6 @@ namespace RecruitRush.EditorTools
         const string ScenePath = Root + "/Scenes/Game.unity";
         /// <summary>Hand-tuned asset kept in git; setup only places it in a new scene.</summary>
         const string FxPrefabPath = Root + "/Prefabs/Fx.prefab";
-        const string BarricadePrefabPath = Root + "/Prefabs/Barricade.prefab";
-        const string BarrelPrefabPath = Root + "/Prefabs/ExplosiveBarrel.prefab";
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
@@ -92,8 +90,7 @@ namespace RecruitRush.EditorTools
             assets.fxGlow = MakeParticleMaterial(Root + "/Materials/M_FxGlow.mat", 3f);
             assets.fxSmoke = MakeParticleMaterial(Root + "/Materials/M_FxSmoke.mat", 1f);
             AssignUnitModels(assets);
-            if (!assets.barricade) assets.barricade = AssetDatabase.LoadAssetAtPath<Barricade>(BarricadePrefabPath);
-            if (!assets.explosiveBarrel) assets.explosiveBarrel = AssetDatabase.LoadAssetAtPath<ExplosiveBarrel>(BarrelPrefabPath);
+            AssignObjectPrefabs(assets);
             SetupText(assets);
             EditorUtility.SetDirty(assets);
             profile = MakeVolumeProfile(Root + "/Data/VP_Game.asset");
@@ -101,12 +98,29 @@ namespace RecruitRush.EditorTools
             return assets;
         }
 
+        /// <summary>The object prefab slots of GameAssets: every field whose type is a prefab component.</summary>
+        static System.Collections.Generic.IEnumerable<System.Reflection.FieldInfo> ObjectPrefabFields =>
+            typeof(GameAssets).GetFields().Where(f => typeof(IPrefabParts).IsAssignableFrom(f.FieldType));
+
+        /// <summary>Fills empty slots from Prefabs/; assigned ones are left alone.</summary>
+        static void AssignObjectPrefabs(GameAssets assets)
+        {
+            foreach (var f in ObjectPrefabFields)
+            {
+                if (f.GetValue(assets) as UnityEngine.Object) continue;
+                string path = $"{Root}/Prefabs/{char.ToUpperInvariant(f.Name[0])}{f.Name.Substring(1)}.prefab";
+                f.SetValue(assets, AssetDatabase.LoadAssetAtPath(path, f.FieldType));
+            }
+        }
+
         static void CheckObjectPrefabs(GameAssets assets)
         {
-            if (!assets.barricade || !assets.barricade.IsWired)
-                throw new Exception("GameAssets: Barricade prefab or one of its parts is missing");
-            if (!assets.explosiveBarrel)
-                throw new Exception("GameAssets: ExplosiveBarrel prefab is missing");
+            foreach (var f in ObjectPrefabFields)
+            {
+                var prefab = f.GetValue(assets) as UnityEngine.Object;
+                if (!prefab || !((IPrefabParts)prefab).IsWired)
+                    throw new Exception($"GameAssets.{f.Name}: the prefab or one of its parts is missing");
+            }
         }
 
         static void CreateScene(GameAssets assets, VolumeProfile profile)

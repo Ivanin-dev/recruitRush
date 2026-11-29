@@ -11,26 +11,36 @@ namespace RecruitRush
     ///              grenade   = small ORANGE circle without cross-hair, the grenade arcs from the thrower;
     ///              helicopter fire uses a long lane stripe instead.
     /// </summary>
-    public class ArtilleryStrike : MonoBehaviour
+    public class ArtilleryStrike : MonoBehaviour, IPrefabParts
     {
         const float ArtilleryRadius = 2.1f, GrenadeRadius = 1.3f;
         const float ShellDrop = 0.4f;
-        static readonly Color ShellGlow = new(1f, 0.45f, 0.15f);
-        static readonly Color GrenadeBody = new(0.25f, 0.3f, 0.18f);
+
+        [Header("Prefab parts (circle sizes are set from the strike radius)")]
+        [Tooltip("Blinks just before the impact.")]
+        [SerializeField] Transform rim;
+        [SerializeField] Transform disc;
+        [Tooltip("Inner disc that fills up as a timer.")]
+        [SerializeField] Transform fill;
+        [Tooltip("Cross-hair bars, artillery only.")]
+        [SerializeField] Transform barX, barZ;
+        [Tooltip("The falling or thrown round (inactive in the prefab).")]
+        [SerializeField] Transform shell;
+        [Tooltip("Colour of the impact sparks.")]
+        [SerializeField] Color sparkColor = Color.white;
 
         PlayerSquad squad;
         float time, telegraph, radius, killShare;
         int killCap;
         bool grenade;
         Vector3 throwFrom;
-        Color fillColor;
-        Transform fill, shell;
-        GameObject rim;
+
+        public bool IsWired => rim && disc && fill && shell;
 
         /// <summary>Artillery round landing at <paramref name="x"/> on the squad's line after <paramref name="telegraph"/> s.</summary>
         public static ArtilleryStrike Spawn(Transform parent, float x, PlayerSquad squad, float telegraph = 1.9f)
         {
-            var a = Create(parent, x, squad, telegraph, ArtilleryRadius, Threat.Danger, ShellGlow, true);
+            var a = Create(Art.Assets.strikeArtillery, "ArtilleryStrike", parent, x, squad, telegraph, ArtilleryRadius);
             a.killShare = 0.35f;
             a.killCap = int.MaxValue;
             return a;
@@ -41,54 +51,50 @@ namespace RecruitRush
         {
             var gm = GameManager.I;
             int cap = 3 + (gm && gm.Config != null ? gm.Config.level / 4 : 0);
-            return SpawnShell(parent, from, x, squad, GrenadeRadius, 1.25f, cap, Threat.Explosive, new Vector3(0.22f, 0.26f, 0.22f), Art.Lit(GrenadeBody));
+            return SpawnShell(Art.Assets.strikeGrenade, parent, from, x, squad, GrenadeRadius, 1.25f, cap);
         }
 
         /// <summary>
         /// A round lobbed from <paramref name="from"/> onto a telegraphed circle (no cross-hair): grenades, tank shells,
-        /// gunship rockets. Step out of the circle before it lands.
+        /// gunship rockets, boulders. The prefab sets the colours and the round. Step out of the circle before it lands.
         /// </summary>
-        public static ArtilleryStrike SpawnShell(Transform parent, Vector3 from, float x, PlayerSquad squad, float radius, float telegraph,
-            int killCap, Color color, Vector3 shellSize, Material shellMat)
+        public static ArtilleryStrike SpawnShell(ArtilleryStrike prefab, Transform parent, Vector3 from, float x, PlayerSquad squad,
+            float radius, float telegraph, int killCap)
         {
-            var a = Create(parent, x, squad, telegraph, radius, color, color, false);
+            var a = Create(prefab, "GrenadeStrike", parent, x, squad, telegraph, radius);
             a.grenade = true;
             a.throwFrom = from;
             a.killShare = 0.3f;
             a.killCap = killCap;
-            a.shell = Art.Box("Shell", null, from, shellSize, shellMat, Prims.Sphere, false).transform;
+            // The thrown round flies on its own, outside the moving circle.
+            a.shell.SetParent(null, true);
+            a.shell.position = from;
+            a.shell.gameObject.SetActive(true);
             return a;
         }
 
-        static ArtilleryStrike Create(Transform parent, float x, PlayerSquad squad, float telegraph, float radius, Color rimColor, Color fillColor, bool crosshair)
+        static ArtilleryStrike Create(ArtilleryStrike prefab, string name, Transform parent, float x, PlayerSquad squad, float telegraph, float radius)
         {
             var gm = GameManager.I;
             float speed = gm ? Mathf.Max(1f, gm.WorldSpeed) : 6f;
             float limit = WorldBuilder.HalfWidth - radius * 0.6f;
-            var go = new GameObject(crosshair ? "ArtilleryStrike" : "GrenadeStrike");
-            go.transform.SetParent(parent, false);
+            var a = Instantiate(prefab, parent);
+            a.name = name;
             // Spawn ahead so the conveyor brings the circle onto the squad's line exactly at impact.
-            go.transform.position = new Vector3(Mathf.Clamp(x, -limit, limit), 0f, squad.transform.position.z + speed * telegraph);
-            var a = go.AddComponent<ArtilleryStrike>();
+            a.transform.position = new Vector3(Mathf.Clamp(x, -limit, limit), 0f, squad.transform.position.z + speed * telegraph);
             a.squad = squad;
             a.telegraph = telegraph;
             a.radius = radius;
-            a.fillColor = fillColor;
 
             float d = radius * 2f;
-            a.rim = Art.Box("Rim", go.transform, new Vector3(0f, 0.025f, 0f), new Vector3(d + 0.3f, 0.012f, d + 0.3f),
-                Art.Emissive(rimColor, 1.8f), Prims.Cylinder, false);
-            Art.Box("Disc", go.transform, new Vector3(0f, 0.04f, 0f), new Vector3(d, 0.012f, d),
-                Art.Translucent(new Color(rimColor.r * 0.35f, rimColor.g * 0.2f, rimColor.b * 0.2f, 0.45f)), Prims.Cylinder, false);
-            a.fill = Art.Box("Fill", go.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.01f, 0.012f, 0.01f),
-                Art.Emissive(fillColor, 1.2f), Prims.Cylinder, false).transform;
-            if (crosshair) // cross-hair bars make it read as "target here", not as a pad to collect
-            {
-                Art.Box("BarX", go.transform, new Vector3(0f, 0.06f, 0f), new Vector3(d * 0.9f, 0.01f, 0.12f), Art.Emissive(rimColor, 1.8f), null, false);
-                Art.Box("BarZ", go.transform, new Vector3(0f, 0.06f, 0f), new Vector3(0.12f, 0.01f, d * 0.9f), Art.Emissive(rimColor, 1.8f), null, false);
-            }
+            Resize(a.rim, d + 0.3f, d + 0.3f);
+            Resize(a.disc, d, d);
+            if (a.barX) Resize(a.barX, d * 0.9f, a.barX.localScale.z);
+            if (a.barZ) Resize(a.barZ, a.barZ.localScale.x, d * 0.9f);
             return a;
         }
+
+        static void Resize(Transform t, float x, float z) => t.localScale = new Vector3(x, t.localScale.y, z);
 
         void OnDestroy()
         {
@@ -108,8 +114,8 @@ namespace RecruitRush
 
             float k = Mathf.Clamp01(time / telegraph);
             float s = radius * 2f * k;
-            fill.localScale = new Vector3(s, 0.012f, s);
-            if (telegraph - time < 0.5f) rim.SetActive(Mathf.Repeat(time * 10f, 1f) < 0.6f);
+            Resize(fill, s, s);
+            if (telegraph - time < 0.5f) rim.gameObject.SetActive(Mathf.Repeat(time * 10f, 1f) < 0.6f);
 
             if (grenade)
             {
@@ -121,8 +127,7 @@ namespace RecruitRush
             }
             else if (time >= telegraph - ShellDrop)
             {
-                if (!shell)
-                    shell = Art.Box("Shell", transform, Vector3.zero, new Vector3(0.35f, 0.6f, 0.35f), Art.Glow(ShellGlow), Prims.Capsule, false).transform;
+                shell.gameObject.SetActive(true);
                 float f = Mathf.Clamp01((telegraph - time) / ShellDrop);
                 shell.localPosition = new Vector3(0f, 0.3f + f * 14f, 0f);
             }
@@ -132,7 +137,7 @@ namespace RecruitRush
         void Impact(GameManager gm, Vector3 p)
         {
             ExplosionFX.Spawn(p + Vector3.up * 0.4f, grenade ? 1.8f : 2.8f, true);
-            Fx.Sparks(p + Vector3.up * 0.3f, fillColor, grenade ? 8 : 12);
+            Fx.Sparks(p + Vector3.up * 0.3f, sparkColor, grenade ? 8 : 12);
             Sfx.Boom(grenade ? 1f : 1.6f);
             Haptics.Medium();
             if (gm.Cam) gm.Cam.Shake(grenade ? 0.18f : 0.3f);

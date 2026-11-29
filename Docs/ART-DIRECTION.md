@@ -166,7 +166,7 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 
 ### Crates and destructibles
 
-- `UpgradeCrate` (in `LaneObjects.cs`) already has an HP plate with a number `[code]`. Icon faces and a thin HP bar are `[new]`.
+- `UpgradeCrate` (in `UpgradeCrate.cs`) already has an HP plate with a number `[code]`. Icon faces and a thin HP bar are `[new]`.
 - `ExplosiveBarrel`: bright red body with a glowing cap. Read-out at a distance `[new colour pass]`.
 - `Barricade`: 3 damage stages at 66% and 33% of HP `[new]`. Its `hp` field exists `[code]`.
 
@@ -266,7 +266,7 @@ Order is "most effect for least work". File and class names are the existing one
 | Squad ground disc `[new]` | `Gameplay/PlayerSquad.cs` |
 | Blob shadows `[new]` | `Core/Art.cs` (`UnitFactory.Model`), `Gameplay/Enemy.cs` |
 | Gate beam, fill bar, rim `[new]` | `Gameplay/ShootableGate.cs` (check `ArchKit.cs` first) |
-| Crate icon faces, HP bar `[new]` | `Gameplay/LaneObjects.cs` (`UpgradeCrate`) |
+| Crate icon faces, HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/UpgradeCrate*.prefab` |
 | Enemy readability: rifleman marker, heavy scale, shield sparks | `Gameplay/Enemy.cs` |
 | Barrel colour, barricade stages | `Gameplay/ExplosiveBarrel.cs`, `Gameplay/Barricade.cs` |
 
