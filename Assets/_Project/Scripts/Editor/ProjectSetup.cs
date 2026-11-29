@@ -120,6 +120,8 @@ namespace RecruitRush.EditorTools
                 var prefab = f.GetValue(assets) as UnityEngine.Object;
                 if (!prefab || !((IPrefabParts)prefab).IsWired)
                     throw new Exception($"GameAssets.{f.Name}: the prefab or one of its parts is missing");
+                if (prefab is Enemy enemy && !f.Name.Equals("enemy" + enemy.PrefabKind, StringComparison.Ordinal))
+                    throw new Exception($"GameAssets.{f.Name}: holds the {enemy.PrefabKind} prefab");
             }
         }
 
@@ -327,7 +329,7 @@ namespace RecruitRush.EditorTools
                 .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
             if (!assets.playerSoldier || !run)
             {
-                Debug.Log("[SETUP] Toony Tiny pack not found: units stay as primitives.");
+                Debug.Log("[SETUP] Toony Tiny pack not found: the unit prefabs need its models.");
                 assets.soldierAnimator = null;
                 return;
             }

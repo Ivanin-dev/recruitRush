@@ -9,9 +9,13 @@ namespace RecruitRush
     /// runs out. It drifts toward the squad, so steering past it only half works.
     /// Readability: a packed red block of soldiers with a red count plate (the squad's own badge is blue).
     /// </summary>
-    public class EnemyCrowd : Target
+    public class EnemyCrowd : Target, IPrefabParts
     {
         const float Spacing = 0.5f, Drift = 3.4f, ClashTick = 0.05f;
+
+        [Header("Prefab parts")]
+        [Tooltip("Head count plate. The soldiers themselves are the Trooper Unit prefab.")]
+        [SerializeField] TagPlate countTag;
 
         int count;
         float hpPer, acc, clashTimer, phase;
@@ -21,13 +25,14 @@ namespace RecruitRush
         TMPro.TextMeshPro label;
 
         public int Count => count;
+        public bool IsWired => countTag && countTag.IsWired;
 
+        /// <summary>The hit box (the Target fields shown in the Inspector) is set here by gameplay, not by the prefab.</summary>
         public static EnemyCrowd Spawn(Transform parent, Vector3 pos, int count, float hpPer, PlayerSquad squad)
         {
-            var go = new GameObject("EnemyCrowd");
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            var c = go.AddComponent<EnemyCrowd>();
+            var c = Instantiate(Art.Assets.enemyCrowd, parent);
+            c.name = "EnemyCrowd";
+            c.transform.position = pos;
             c.count = Mathf.Max(1, count);
             c.hpPer = Mathf.Max(0.5f, hpPer);
             c.squad = squad;
@@ -36,9 +41,7 @@ namespace RecruitRush
             int visible = Mathf.Min(c.count, 30);
             for (int i = 0; i < visible; i++)
             {
-                Transform u;
-                if (UnitFactory.HasModels) u = UnitFactory.Model(go.transform, Art.Assets.enemySoldier);
-                else u = UnitFactory.Soldier(go.transform, Enemy.UniformColor, Enemy.HelmetColor, out _);
+                var u = SoldierView.Spawn(Art.Assets.trooperUnit, c.transform);
                 u.localPosition = Formation.Slot(i, Spacing);
                 u.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 c.units.Add(u);
@@ -47,7 +50,9 @@ namespace RecruitRush
             c.halfWidth = r;
             c.depth = r * 0.8f;
             c.hitHeight = 0.5f;
-            c.label = Art.Tag("Count", go.transform, new Vector3(0f, 1.9f, 0f), c.count.ToString(), 0.55f, Threat.Vehicle, 2f);
+            c.airHeight = 0f;
+            c.countTag.Init(c.count.ToString());
+            c.label = c.countTag.Text;
             return c;
         }
 

@@ -187,7 +187,6 @@ namespace RecruitRush
 
     public static class UnitFactory
     {
-        static readonly Color GunMetal = new(0.12f, 0.12f, 0.12f);
         static readonly Dictionary<GameObject, float> ModelScale = new();
         public const float SoldierHeight = 0.95f;
 
@@ -234,16 +233,6 @@ namespace RecruitRush
         }
 
         public static bool HasModels => Art.Assets && Art.Assets.playerSoldier && Art.Assets.soldierAnimator;
-
-        public static Transform Soldier(Transform parent, Color uniform, Color helmet, out Transform gun)
-        {
-            var root = new GameObject("Soldier").transform;
-            root.SetParent(parent, false);
-            Art.Box("Body", root, new Vector3(0f, 0.36f, 0f), new Vector3(0.34f, 0.34f, 0.3f), Art.Lit(uniform), Prims.Capsule);
-            Art.Box("Helmet", root, new Vector3(0f, 0.78f, 0f), Vector3.one * 0.25f, Art.Lit(helmet), Prims.Sphere, false);
-            gun = Art.Box("Gun", root, Weapons.GunPos[1], Weapons.GunScale[1], Art.Lit(GunMetal), null, false).transform;
-            return root;
-        }
     }
 
     public static class CommandLine

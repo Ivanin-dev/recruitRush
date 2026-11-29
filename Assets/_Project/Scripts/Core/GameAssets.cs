@@ -45,8 +45,23 @@ namespace RecruitRush
         public ArtilleryStrike strikeTankShell;
         public ArtilleryStrike strikeBoulder;
         public ArtilleryStrike strikeRocket;
+        public Enemy enemyGrunt;
+        public Enemy enemyRunner;
+        public Enemy enemyHeavy;
+        public Enemy enemyRifleman;
+        public Enemy enemyKamikaze;
+        public Enemy enemyShield;
+        public Enemy enemyGrenadier;
+        public EnemyCrowd enemyCrowd;
+        public SoldierView soldierUnit;
+        public SoldierView commanderUnit;
+        public SoldierView trooperUnit;
+        public BossJuggernaut bossJuggernaut;
+        public BossTank bossTank;
+        public BossHelicopter bossHelicopter;
+        public StrafeMark strafeMark;
 
-        [Header("Unit models (optional: falls back to primitives when empty)")]
+        [Header("Soldier models (nested in the unit prefabs; the lobby portrait uses them directly)")]
         public GameObject playerSoldier;
         public GameObject enemySoldier;
         public GameObject heavySoldier;

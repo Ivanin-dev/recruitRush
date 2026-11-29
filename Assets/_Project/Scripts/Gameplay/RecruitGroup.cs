@@ -30,9 +30,7 @@ namespace RecruitRush
             int visible = Mathf.Clamp(value, 1, 12);
             for (int i = 0; i < visible; i++)
             {
-                Transform u;
-                if (UnitFactory.HasModels) u = UnitFactory.Model(g.transform, Art.Assets.playerSoldier, UnitFactory.SoldierHeight, Art.Assets.shooterAnimator);
-                else u = UnitFactory.Soldier(g.transform, PlayerSquad.UniformColor, PlayerSquad.HelmetColor, out _);
+                var u = SoldierView.Spawn(Art.Assets.soldierUnit, g.transform);
                 u.localPosition = Formation.Slot(i, 0.45f);
                 u.localRotation = Quaternion.Euler(0f, 180f, 0f); // waving at the squad
             }

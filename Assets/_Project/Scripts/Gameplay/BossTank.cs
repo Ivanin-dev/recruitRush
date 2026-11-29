@@ -6,14 +6,15 @@ namespace RecruitRush
     /// <summary>Boss: a tank that rolls down the middle lane, stops at range and shells the squad.</summary>
     public class BossTank : Boss
     {
-        static readonly Color Hull = new(0.42f, 0.2f, 0.17f);
-        static readonly Color Dark = new(0.18f, 0.16f, 0.15f);
-        static readonly Color Accent = new(0.55f, 0.25f, 0.2f);
+        [Header("Prefab parts")]
+        [Tooltip("Turns toward the squad.")]
+        [SerializeField] Transform turret;
+        [SerializeField] Transform muzzle;
 
-        Transform turret, muzzle;
+        public override bool IsWired => base.IsWired && turret && muzzle;
 
         public static BossTank Create(Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ, PlayerSquad squad) =>
-            Create<BossTank>(parent, pos, hp, kills, interval, stopZ, squad);
+            Create(Art.Assets.bossTank, parent, pos, hp, kills, interval, stopZ, squad);
 
         protected override void Build()
         {
@@ -23,23 +24,6 @@ namespace RecruitRush
             barHeight = 4.2f;
             attackRange = squad.range + 10f;
             moveSpeed = 3f;
-
-            var t = transform;
-            Art.Box("TrackL", t, new Vector3(-1.75f, 0.5f, 0f), new Vector3(0.9f, 1f, 5.2f), Art.Lit(Dark));
-            Art.Box("TrackR", t, new Vector3(1.75f, 0.5f, 0f), new Vector3(0.9f, 1f, 5.2f), Art.Lit(Dark));
-            Art.Box("Hull", t, new Vector3(0f, 1.05f, 0f), new Vector3(3.2f, 0.9f, 4.8f), Art.Lit(Hull));
-            Art.Box("Front", t, new Vector3(0f, 0.9f, 2.55f), new Vector3(3.1f, 0.6f, 0.5f), Art.Lit(Accent));
-
-            turret = new GameObject("Turret").transform;
-            turret.SetParent(t, false);
-            turret.localPosition = new Vector3(0f, 1.5f, -0.3f);
-            Art.Box("TurretBody", turret, new Vector3(0f, 0.45f, 0f), new Vector3(2.2f, 0.9f, 2.4f), Art.Lit(Accent));
-            Art.Box("Hatch", turret, new Vector3(0.4f, 0.95f, -0.3f), new Vector3(0.7f, 0.1f, 0.7f), Art.Lit(Dark), Prims.Cylinder);
-            var barrel = Art.Box("Barrel", turret, new Vector3(0f, 0.45f, 2.4f), new Vector3(0.32f, 1.4f, 0.32f), Art.Lit(Dark), Prims.Cylinder);
-            barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            muzzle = new GameObject("Muzzle").transform;
-            muzzle.SetParent(turret, false);
-            muzzle.localPosition = new Vector3(0f, 0.45f, 3.9f);
         }
 
         protected override void Aim(float dt)
