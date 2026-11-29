@@ -13,6 +13,7 @@ namespace RecruitRush.EditorTools
     /// <summary>
     /// Generates the game scene, material templates, post-processing and mobile player settings.
     /// Menu: Recruit Rush/Rebuild Game Scene. Batch: -executeMethod RecruitRush.EditorTools.ProjectSetup.BuildSceneBatch
+    /// Both of those REPLACE Game.unity. Player builds keep the existing scene, which is tuned by hand.
     /// </summary>
     public static class ProjectSetup
     {
@@ -21,7 +22,56 @@ namespace RecruitRush.EditorTools
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
+        static void RebuildSceneFromMenu()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("[SETUP] Stop Play Mode before rebuilding the scene.");
+                return;
+            }
+            // BuildScene opens a new scene, which would silently drop unsaved changes.
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("Rebuild Game Scene",
+                    "This replaces Game.unity with the default setup. Camera, light, fog and any other changes made " +
+                    "in the scene will be lost.", "Replace", "Cancel"))
+                return;
+            BuildScene();
+        }
+
+        /// <summary>Creates the scene from scratch, replacing the existing one.</summary>
         public static void BuildScene()
+        {
+            var assets = PrepareProject(out var profile);
+            CreateScene(assets, profile);
+            ApplyProjectSettings();
+            Debug.Log("[SETUP] Game scene built: " + ScenePath);
+        }
+
+        /// <summary>Before a player build: refreshes assets and settings, creates the scene only if it is missing.</summary>
+        static void PrepareForBuild()
+        {
+            if (!File.Exists(ScenePath))
+            {
+                BuildScene();
+                return;
+            }
+            PrepareProject(out _);
+            ApplyProjectSettings();
+            ValidateScene();
+        }
+
+        /// <summary>Fails the build instead of shipping a scene with lost references (e.g. a deleted and recreated asset).</summary>
+        static void ValidateScene()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var game = UnityEngine.Object.FindAnyObjectByType<GameManager>();
+            var volume = UnityEngine.Object.FindAnyObjectByType<Volume>();
+            if (!game || !game.assets) throw new Exception(ScenePath + ": GameManager or its Assets reference is missing");
+            if (!Camera.main) throw new Exception(ScenePath + ": no camera tagged MainCamera");
+            if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
+        }
+
+        static GameAssets PrepareProject(out VolumeProfile profile)
         {
             EnsureFolder(Root + "/Materials");
             EnsureFolder(Root + "/Data");
@@ -37,9 +87,13 @@ namespace RecruitRush.EditorTools
             AssignUnitModels(assets);
             SetupText(assets);
             EditorUtility.SetDirty(assets);
-            var profile = MakeVolumeProfile(Root + "/Data/VP_Game.asset");
+            profile = MakeVolumeProfile(Root + "/Data/VP_Game.asset");
             AssetDatabase.SaveAssets();
+            return assets;
+        }
 
+        static void CreateScene(GameAssets assets, VolumeProfile profile)
+        {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -54,6 +108,7 @@ namespace RecruitRush.EditorTools
             camData.renderPostProcessing = true;
             camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             camGo.transform.SetPositionAndRotation(new Vector3(0f, 12.5f, -6f), Quaternion.Euler(50f, 0f, 0f));
+            camGo.AddComponent<CameraFollow>(); // in the scene so its offsets are tuned in the Inspector
 
             var sunGo = new GameObject("Sun");
             var sun = sunGo.AddComponent<Light>();
@@ -70,17 +125,19 @@ namespace RecruitRush.EditorTools
 
             RenderSettings.skybox = null;
             RenderSettings.sun = sun;
-            // Sky, sun, ambient, fog and grading come from SceneLook (also re-applied at runtime).
-            SceneLook.Apply(cam, sun, profile);
-            EditorUtility.SetDirty(profile);
+            // Default sky, sun, ambient and fog. From here on the saved scene is what the game shows.
+            SceneLook.Apply(cam, sun);
 
             new GameObject("Game").AddComponent<GameManager>().assets = assets;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        static void ApplyProjectSettings()
+        {
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             ApplyMobileSettings();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SETUP] Game scene built: " + ScenePath);
         }
 
         /// <summary>Mobile-only product: portrait, Mobile quality tier everywhere.</summary>
@@ -315,14 +372,7 @@ namespace RecruitRush.EditorTools
             if (existing) return existing;
             var p = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(p, path);
-            p.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
-            var bloom = p.Add<Bloom>(true);
-            bloom.intensity.Override(0.6f);
-            bloom.threshold.Override(0.95f);
-            p.Add<Vignette>(true).intensity.Override(0.22f);
-            var color = p.Add<ColorAdjustments>(true);
-            color.saturation.Override(15f);
-            color.contrast.Override(8f);
+            SceneLook.Grade(p); // defaults for a new profile only; an existing one is never overwritten
             foreach (var c in p.components)
             {
                 c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
@@ -356,7 +406,7 @@ namespace RecruitRush.EditorTools
         /// <summary>Internal test harness: Windows development build used by the autoplay bot (not a shipping target).</summary>
         public static void BuildTestPlayerBatch() => RunBatch(() =>
         {
-            BuildScene();
+            PrepareForBuild();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
@@ -374,7 +424,7 @@ namespace RecruitRush.EditorTools
         /// </summary>
         public static void BuildAndroidBatch() => RunBatch(() =>
         {
-            BuildScene();
+            PrepareForBuild();
             ApplyAndroidSettings();
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);

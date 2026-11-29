@@ -9,6 +9,7 @@ namespace RecruitRush
     /// hue-shifted tone) → face (hue-shifted vertical gradient + crisp light top rim from the bevel sprite) → soft
     /// highlight band over the upper part. Pressing sinks the face onto the lip.
     /// </summary>
+    [System.Serializable]
     public struct Block
     {
         public RectTransform root;   // layout rect (face size)

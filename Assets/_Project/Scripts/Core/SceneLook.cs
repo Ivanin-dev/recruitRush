@@ -5,8 +5,8 @@ using UnityEngine.Rendering.Universal;
 namespace RecruitRush
 {
     /// <summary>
-    /// The scene's light, sky, fog and color grading in one place. Applied at runtime (so the look updates without
-    /// rebuilding the scene) and by ProjectSetup when it builds the scene.
+    /// Default light, sky, fog and color grading. Used only when ProjectSetup creates a new scene or volume profile:
+    /// at runtime the look comes from Game.unity (Lighting window, Sun, Main Camera) and VP_Game.asset, so tune it there.
     /// Idea: a light, clean, calm world (light sand, light concrete, no grey haze) so the saturated gameplay layer
     /// (squad, enemies, gates, targets) pops in front of it.
     /// </summary>
@@ -24,16 +24,8 @@ namespace RecruitRush
         public static readonly Color AmbientEquator = new(0.7f, 0.68f, 0.63f);
         public static readonly Color AmbientGround = new(0.42f, 0.38f, 0.32f);
 
-        /// <summary>Runtime: finds the camera, sun and global volume of the loaded scene and applies the look.</summary>
-        public static void ApplyRuntime()
-        {
-            var cam = Camera.main;
-            var sun = RenderSettings.sun ? RenderSettings.sun : Object.FindAnyObjectByType<Light>();
-            var volume = Object.FindAnyObjectByType<Volume>();
-            Apply(cam, sun, volume ? volume.profile : null); // .profile = runtime instance, the asset stays untouched
-        }
-
-        public static void Apply(Camera cam, Light sun, VolumeProfile profile)
+        /// <summary>Writes the default camera background, sun, ambient and fog into the open scene.</summary>
+        public static void Apply(Camera cam, Light sun)
         {
             if (cam)
             {
@@ -57,8 +49,6 @@ namespace RecruitRush
             RenderSettings.fogColor = FogColor;
             RenderSettings.fogStartDistance = FogStart;
             RenderSettings.fogEndDistance = FogEnd;
-
-            if (profile) Grade(profile);
         }
 
         /// <summary>Clean, punchy grading: a touch more saturation and contrast, bloom only on real emissives.</summary>
