@@ -21,24 +21,14 @@ namespace RecruitRush
         public static readonly Color Danger = new(1f, 0.16f, 0.12f);
     }
 
-    /// <summary>Middle lane: an enemy soldier running straight down. Costs soldiers if it rams or breaks through.</summary>
-    public class Enemy : Target
+    /// <summary>
+    /// Middle lane: an enemy soldier running straight down. Costs soldiers if it rams or breaks through.
+    /// Each kind is a prefab (Prefabs/Enemy&lt;Kind&gt;.prefab): its size, model, gear and markers are set there.
+    /// </summary>
+    public class Enemy : Target, IPrefabParts
     {
-        public static readonly Color UniformColor = new(0.62f, 0.18f, 0.15f);
-        public static readonly Color HelmetColor = new(0.38f, 0.1f, 0.08f);
-
         static readonly Color HitSpark = new(1f, 0.55f, 0.4f);
-        static readonly Color RunnerUniform = new(0.9f, 0.48f, 0.15f);
-        static readonly Color RunnerHelmet = new(0.55f, 0.25f, 0.08f);
-        static readonly Color HeavyUniform = new(0.36f, 0.3f, 0.32f);
-        static readonly Color HeavyHelmet = new(0.2f, 0.2f, 0.22f);
-        static readonly Color PlateColor = new(0.5f, 0.54f, 0.6f);
         static readonly Color EnemyTracer = new(1f, 0.3f, 0.2f);
-        static readonly Color BomberUniform = new(0.13f, 0.13f, 0.14f);
-        static readonly Color BomberHelmet = new(0.08f, 0.08f, 0.09f);
-        static readonly Color Sandbag = new(0.72f, 0.62f, 0.42f);
-        static readonly Color ShieldSteel = new(0.46f, 0.5f, 0.56f);
-        static readonly Color Satchel = new(0.36f, 0.33f, 0.2f);
         const float BomberBlast = 2.4f;
         /// <summary>Rifleman/grenadier cover their own sector only: stepping out of it is a valid answer.</summary>
         const float Sector = 4.5f;
@@ -46,7 +36,40 @@ namespace RecruitRush
         /// <summary>Damage at or above this is an explosion (barrel, bomber, artillery): it ignores shields.</summary>
         const float BlastDamage = 500f;
 
+        [Header("Prefab parts")]
+        [Tooltip("Which kind this prefab is built for.")]
+        [SerializeField] EnemyKind prefabKind;
+        [SerializeField] SoldierView model;
+        [Tooltip("Renderers that blink white when hit (the shield blinks on its own).")]
+        [SerializeField] Renderer[] flashRenderers;
+        [SerializeField] Material hitFlash;
+        [Tooltip("Body-armor level modifier: extra chest plate, hidden in the prefab. Kinds with own armor have none.")]
+        [SerializeField] Renderer armorPlate;
+
+        [Header("Heavy")]
+        [Tooltip("Left shoulder, right shoulder, chest: they fall off in that order.")]
+        [SerializeField] Transform[] heavyPlates;
+        [SerializeField] TMPro.TextMeshPro hpLabel;
+
+        [Header("Bomber")]
+        [Tooltip("Blinks faster as it closes in.")]
+        [SerializeField] GameObject beacon;
+
+        [Header("Rifleman and grenadier")]
+        [Tooltip("Hidden in the prefab: appear when the soldier digs in.")]
+        [SerializeField] GameObject[] sandbags;
+        [Tooltip("Rifleman's aiming beam, hidden in the prefab.")]
+        [SerializeField] Transform laser;
+
+        [Header("Shield bearer")]
+        [SerializeField] Transform shield;
+        [SerializeField] MeshRenderer shieldRenderer;
+        [SerializeField] Material shieldFlashMaterial;
+        [SerializeField] Transform shieldBar, shieldFill;
+
         public EnemyKind Kind { get; private set; }
+        /// <summary>The kind the prefab is built for: must match its GameAssets slot.</summary>
+        public EnemyKind PrefabKind => prefabKind;
 
         /// <summary>Living enemies on the field (used to cap how many are active at once).</summary>
         public static int LivingCount
@@ -60,63 +83,93 @@ namespace RecruitRush
             }
         }
 
+        public bool IsWired
+        {
+            get
+            {
+                if (!model || !model.IsWired || !hitFlash || !PrefabParts.All(flashRenderers)) return false;
+                return prefabKind switch
+                {
+                    EnemyKind.Heavy => PrefabParts.All(heavyPlates) && hpLabel,
+                    EnemyKind.Kamikaze => beacon,
+                    EnemyKind.Rifleman => armorPlate && PrefabParts.All(sandbags) && laser,
+                    EnemyKind.Grenadier => armorPlate && PrefabParts.All(sandbags),
+                    EnemyKind.Shield => shield && shieldRenderer && shieldFlashMaterial && shieldBar && shieldFill,
+                    _ => armorPlate
+                };
+            }
+        }
+
         float hp, maxHp, runSpeed, phase, flashTime, armor;
         int breachCost = 1;
         PlayerSquad squad;
         readonly List<Renderer> renderers = new();
         readonly List<Material> originals = new();
-        TMPro.TextMeshPro hpLabel;
-        GameObject beacon;
 
         // Rifleman / grenadier: halt at range and attack instead of charging.
         float holdDistance, fireTimer;
         bool dugIn;
-        Transform laser;
         Vector2 aimOffset;
 
         // Heavy: plates fall off in two stages, each one lowering the armor.
-        readonly List<Transform> plates = new();
         int armorStage;
 
         // Shield bearer: a frontal shield with its own HP soaks every bullet until broken.
         float shieldHp, shieldMax, shieldFlash;
-        Transform shield, shieldBar, shieldFill;
-        MeshRenderer shieldRenderer;
         Material shieldMat;
+        Vector3 shieldFillScale, shieldFillPosition;
 
+        void Awake()
+        {
+            if (shieldRenderer) shieldMat = shieldRenderer.sharedMaterial;
+            if (shieldFill)
+            {
+                shieldFillScale = shieldFill.localScale;
+                shieldFillPosition = shieldFill.localPosition;
+            }
+        }
+
+        static Enemy Prefab(EnemyKind kind)
+        {
+            var a = Art.Assets;
+            return kind switch
+            {
+                EnemyKind.Runner => a.enemyRunner,
+                EnemyKind.Heavy => a.enemyHeavy,
+                EnemyKind.Rifleman => a.enemyRifleman,
+                EnemyKind.Kamikaze => a.enemyKamikaze,
+                EnemyKind.Shield => a.enemyShield,
+                EnemyKind.Grenadier => a.enemyGrenadier,
+                _ => a.enemyGrunt
+            };
+        }
+
+        /// <summary>The hit box (the Target fields shown in the Inspector) is set here by gameplay, not by the prefab.</summary>
         public static Enemy Spawn(Transform parent, Vector3 pos, float hp, float runSpeed, PlayerSquad squad,
             EnemyKind kind = EnemyKind.Grunt)
         {
-            var go = new GameObject("Enemy" + kind);
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            var e = go.AddComponent<Enemy>();
+            var e = Instantiate(Prefab(kind), parent);
+            e.name = "Enemy" + kind;
+            e.transform.position = pos;
             e.Kind = kind;
             e.squad = squad;
             e.halfWidth = 0.4f;
             e.depth = 0.2f;
             e.hitHeight = 0.5f;
+            e.airHeight = 0f;
             e.phase = Random.value * 10f;
             var cfg = GameManager.I ? GameManager.I.Config : null;
             int level = cfg != null ? cfg.level : 1;
 
-            Color uniform = UniformColor, helmet = HelmetColor;
-            float scale = 1f;
             switch (kind)
             {
                 case EnemyKind.Runner: // fast and fragile: must be caught before it breaks through
                     hp *= 0.6f;
                     runSpeed += 3f;
-                    scale = 0.8f;
-                    uniform = RunnerUniform;
-                    helmet = RunnerHelmet;
                     break;
                 case EnemyKind.Heavy: // slow and armored: needs damage per bullet, not bullet count
                     hp *= 5f;
                     runSpeed = Mathf.Max(0.4f, runSpeed - 1.5f);
-                    scale = 1.45f;
-                    uniform = HeavyUniform;
-                    helmet = HeavyHelmet;
                     e.armor = 0.8f;
                     e.breachCost = 4;
                     e.halfWidth = 0.75f;
@@ -135,9 +188,6 @@ namespace RecruitRush
                 case EnemyKind.Kamikaze: // fast, fragile, blows up: on us if it arrives, on its friends if shot
                     hp *= 0.7f;
                     runSpeed += 2f;
-                    scale = 0.95f;
-                    uniform = BomberUniform;
-                    helmet = BomberHelmet;
                     e.breachCost = 3 + level / 4;
                     break;
                 case EnemyKind.Shield:
@@ -156,87 +206,28 @@ namespace RecruitRush
             e.hp = e.maxHp = hp;
             e.runSpeed = runSpeed;
 
-            Transform model;
-            if (UnitFactory.HasModels)
+            e.model.Desync();
+            foreach (var r in e.flashRenderers) e.AddFlashRenderer(r);
+            if (plated && e.armorPlate)
             {
-                var assets = Art.Assets;
-                model = UnitFactory.Model(go.transform, kind == EnemyKind.Heavy && assets.heavySoldier ? assets.heavySoldier : assets.enemySoldier);
-                if (kind == EnemyKind.Runner) // orange armband so runners read at a glance
-                    Art.Box("Band", model, new Vector3(0f, 0.55f, 0f), new Vector3(0.4f, 0.08f, 0.32f), Art.Glow(RunnerUniform), null, false);
+                e.armorPlate.gameObject.SetActive(true);
+                e.AddFlashRenderer(e.armorPlate);
             }
-            else model = UnitFactory.Soldier(go.transform, uniform, helmet, out _);
-            model.localRotation = Quaternion.Euler(0f, 180f, 0f);
-
-            // Extra parts hang off the root (enemy space: the squad is toward -Z).
-            var root = go.transform;
-            switch (kind)
-            {
-                case EnemyKind.Heavy:
-                    e.plates.Add(Art.Box("ShoulderL", root, new Vector3(-0.25f, 0.62f, 0f), new Vector3(0.17f, 0.11f, 0.28f), Art.Lit(PlateColor), null, false).transform);
-                    e.plates.Add(Art.Box("ShoulderR", root, new Vector3(0.25f, 0.62f, 0f), new Vector3(0.17f, 0.11f, 0.28f), Art.Lit(PlateColor), null, false).transform);
-                    e.plates.Add(Art.Box("Chest", root, new Vector3(0f, 0.46f, -0.16f), new Vector3(0.44f, 0.32f, 0.08f), Art.Lit(PlateColor), null, false).transform);
-                    break;
-                case EnemyKind.Kamikaze:
-                    Art.Box("Vest", root, new Vector3(0f, 0.46f, 0f), new Vector3(0.42f, 0.25f, 0.34f), Art.Glow(Threat.Explosive), null, false);
-                    break;
-                case EnemyKind.Grenadier:
-                    Art.Box("Satchel", root, new Vector3(0.18f, 0.35f, 0.14f), new Vector3(0.16f, 0.18f, 0.12f), Art.Lit(Satchel), null, false);
-                    Art.Box("Belt", root, new Vector3(0f, 0.36f, 0f), new Vector3(0.36f, 0.06f, 0.3f), Art.Lit(Satchel), null, false);
-                    break;
-                case EnemyKind.Shield:
-                    e.shield = Art.Box("Shield", root, new Vector3(0f, 0.5f, -0.42f), new Vector3(1.1f, 1f, 0.1f), Art.Lit(ShieldSteel)).transform;
-                    Art.Box("Rim", e.shield, new Vector3(0f, 0.5f, -0.6f), new Vector3(1.02f, 0.06f, 0.4f), Art.Emissive(Threat.Armor, 1.4f), null, false);
-                    Art.Box("Slit", e.shield, new Vector3(0f, 0.25f, -0.6f), new Vector3(0.4f, 0.06f, 0.3f), Art.Lit(new Color(0.12f, 0.12f, 0.14f)), null, false);
-                    e.shieldRenderer = e.shield.GetComponent<MeshRenderer>();
-                    e.shieldMat = e.shieldRenderer.sharedMaterial;
-                    break;
-            }
-            if (plated)
-                Art.Box("Plate", root, new Vector3(0f, 0.47f, -0.13f), new Vector3(0.34f, 0.26f, 0.06f), Art.Lit(PlateColor), null, false);
-            go.transform.localScale = Vector3.one * scale;
-
-            // Collect renderers for the hit flash before adding any text / markers.
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-            {
-                if (e.shieldRenderer && r.transform.IsChildOf(e.shield)) continue; // the shield flashes on its own
-                e.renderers.Add(r);
-                e.originals.Add(r.sharedMaterial);
-            }
-
-            switch (kind)
-            {
-                case EnemyKind.Heavy: // armor role color on the HP number
-                    e.hpLabel = Art.Text("Hp", root, new Vector3(0f, 1.25f, 0f), Mathf.CeilToInt(hp).ToString(), 0.3f, Threat.Armor);
-                    Art.Fit(e.hpLabel, 1.2f);
-                    e.hpLabel.gameObject.AddComponent<Billboard>();
-                    break;
-                case EnemyKind.Rifleman: // yellow ball: shoots from range
-                    Art.Box("Mark", root, new Vector3(0f, 1.25f, 0f), Vector3.one * 0.18f, Art.Glow(Threat.Ranged), Prims.Sphere, false);
-                    break;
-                case EnemyKind.Grenadier: // yellow diamond: throws from range
-                    Art.Box("Mark", root, new Vector3(0f, 1.25f, 0f), Vector3.one * 0.16f, Art.Glow(Threat.Ranged), null, false)
-                        .transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
-                    break;
-                case EnemyKind.Kamikaze: // blinking beacon; blinks faster as it closes in
-                    e.beacon = Art.Box("Beacon", root, new Vector3(0f, 1.2f, 0f), Vector3.one * 0.24f, Art.Glow(Threat.Explosive), Prims.Sphere, false);
-                    break;
-                case EnemyKind.Shield: // steel-blue bar: the shield's own HP, so hits visibly count
-                    e.shieldBar = new GameObject("ShieldBar").transform;
-                    e.shieldBar.SetParent(root, false);
-                    e.shieldBar.localPosition = new Vector3(0f, 1.3f, 0f);
-                    e.shieldBar.gameObject.AddComponent<Billboard>();
-                    Art.Box("Bg", e.shieldBar, new Vector3(0f, 0f, 0.02f), new Vector3(1f, 0.16f, 0.03f), Art.Lit(new Color(0.08f, 0.1f, 0.16f)), null, false);
-                    e.shieldFill = Art.Box("Fill", e.shieldBar, new Vector3(0f, 0f, -0.01f), new Vector3(0.92f, 0.1f, 0.03f), Art.Glow(Threat.Armor), null, false).transform;
-                    break;
-            }
+            if (e.hpLabel) e.hpLabel.text = Mathf.CeilToInt(hp).ToString();
             return e;
+        }
+
+        void AddFlashRenderer(Renderer r)
+        {
+            if (!r) return;
+            renderers.Add(r);
+            originals.Add(r.sharedMaterial);
         }
 
         void SetFlash(bool on)
         {
-            var white = Art.Lit(Color.white);
             for (int i = 0; i < renderers.Count; i++)
-                if (renderers[i]) renderers[i].sharedMaterial = on ? white : originals[i];
+                if (renderers[i]) renderers[i].sharedMaterial = on ? hitFlash : originals[i];
         }
 
         void Update()
@@ -308,9 +299,9 @@ namespace RecruitRush
             Vector3 p = transform.position;
             p.y = 0f;
             transform.position = p;
-            for (int i = -1; i <= 1; i++)
+            foreach (var bag in sandbags)
             {
-                var bag = Art.Box("Sandbag", transform, new Vector3(i * 0.36f, 0.12f, -0.55f), new Vector3(0.36f, 0.24f, 0.22f), Art.Lit(Sandbag));
+                bag.SetActive(true);
                 Pop.Play(bag.transform, 0.2f);
             }
         }
@@ -330,11 +321,6 @@ namespace RecruitRush
             aim.x = Mathf.Clamp(aim.x, p.x - Sector, p.x + Sector);
             if (aiming)
             {
-                if (!laser)
-                {
-                    laser = Art.Box("Laser", transform, Vector3.zero, Vector3.one, Art.Emissive(Threat.Danger, 2.4f), null, false).transform;
-                    aimOffset = Random.insideUnitCircle * squad.Radius * 0.5f;
-                }
                 if (!laser.gameObject.activeSelf)
                 {
                     laser.gameObject.SetActive(true);
@@ -425,7 +411,7 @@ namespace RecruitRush
                 armorStage++;
                 armor = armorStage == 1 ? 0.4f : 0f;
                 int from = armorStage == 1 ? 0 : 2, to = armorStage == 1 ? 2 : 3;
-                for (int i = from; i < to && i < plates.Count; i++) DropPart(plates[i]);
+                for (int i = from; i < to && i < heavyPlates.Length; i++) DropPart(heavyPlates[i]);
                 Fx.Sparks(transform.position + Vector3.up * 0.7f * transform.localScale.y, Threat.Armor, 10);
                 Sfx.Clank();
             }
@@ -455,7 +441,7 @@ namespace RecruitRush
             shieldHp -= Mathf.Max(damage - 1f, damage * 0.3f);
             if (shieldRenderer)
             {
-                shieldRenderer.sharedMaterial = Art.Emissive(Threat.Armor, 1.5f);
+                shieldRenderer.sharedMaterial = shieldFlashMaterial;
                 shieldFlash = 0.05f;
             }
             if (Random.value < 0.5f)
@@ -467,8 +453,8 @@ namespace RecruitRush
                 return;
             }
             float f = shieldHp / shieldMax;
-            shieldFill.localScale = new Vector3(0.92f * f, 0.1f, 0.03f);
-            shieldFill.localPosition = new Vector3(-0.46f + 0.46f * f, 0f, -0.01f);
+            shieldFill.localScale = new Vector3(shieldFillScale.x * f, shieldFillScale.y, shieldFillScale.z);
+            shieldFill.localPosition = shieldFillPosition + Vector3.right * (shieldFillScale.x * 0.5f * (f - 1f));
         }
 
         void BreakShield()

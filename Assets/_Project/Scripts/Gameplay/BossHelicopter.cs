@@ -12,20 +12,22 @@ namespace RecruitRush
     public class BossHelicopter : Boss
     {
         const float Altitude = 3.6f;
-        static readonly Color Body = new(0.24f, 0.22f, 0.22f);
-        static readonly Color Stripe = new(0.75f, 0.18f, 0.14f);
-        static readonly Color Glass = new(1f, 0.4f, 0.2f);
-        static readonly Color Danger = new(1f, 0.16f, 0.12f);
         static readonly Color Tracer = new(1f, 0.35f, 0.2f);
 
-        Transform model, rotor, tailRotor, muzzle;
+        [Header("Prefab parts")]
+        [Tooltip("The flying part, built facing +Z. Its position and tilt are driven by code (hover height, bob, bank).")]
+        [SerializeField] Transform model;
+        [SerializeField] Transform rotor, tailRotor, muzzle;
+
         float rampTimer = 1.5f;
         int salvos;
         bool rampHint;
         float sway;
 
+        public override bool IsWired => base.IsWired && model && rotor && tailRotor && muzzle;
+
         public static BossHelicopter Create(Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ, PlayerSquad squad) =>
-            Create<BossHelicopter>(parent, pos, hp, kills, interval, stopZ, squad);
+            Create(Art.Assets.bossHelicopter, parent, pos, hp, kills, interval, stopZ, squad);
 
         protected override void Build()
         {
@@ -36,36 +38,7 @@ namespace RecruitRush
             moveSpeed = 6f;
             attackRange = squad.range + 10f;
             airHeight = 3f; // only a ramp launch gets the squad this high
-
-            // Built facing +Z inside a root already turned toward the squad.
-            model = new GameObject("Gunship").transform;
-            model.SetParent(transform, false);
             model.localPosition = new Vector3(0f, Altitude, 0f);
-            Art.Box("Cabin", model, Vector3.zero, new Vector3(1.7f, 1.3f, 3f), Art.Lit(Body));
-            Art.Box("Nose", model, new Vector3(0f, -0.15f, 1.75f), new Vector3(1.3f, 0.9f, 0.9f), Art.Lit(Body));
-            Art.Box("Glass", model, new Vector3(0f, 0.15f, 2.05f), new Vector3(1.1f, 0.45f, 0.4f), Art.Glow(Glass), null, false);
-            Art.Box("Stripe", model, new Vector3(0f, 0.1f, 0f), new Vector3(1.75f, 0.25f, 2.6f), Art.Lit(Stripe), null, false);
-            Art.Box("Tail", model, new Vector3(0f, 0.2f, -2.9f), new Vector3(0.35f, 0.35f, 3f), Art.Lit(Body));
-            Art.Box("Fin", model, new Vector3(0f, 0.75f, -4.2f), new Vector3(0.12f, 1f, 0.7f), Art.Lit(Stripe));
-            foreach (int s in new[] { -1, 1 })
-            {
-                Art.Box("Skid", model, new Vector3(s * 0.75f, -0.95f, 0.2f), new Vector3(0.1f, 0.1f, 2.8f), Art.Lit(Body), null, false);
-                Art.Box("Pod", model, new Vector3(s * 1.2f, -0.35f, 0.6f), new Vector3(0.3f, 0.3f, 1.2f), Art.Lit(Body), Prims.Cylinder, false)
-                    .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            }
-            Art.Box("Mast", model, new Vector3(0f, 0.85f, 0f), new Vector3(0.2f, 0.4f, 0.2f), Art.Lit(Body), Prims.Cylinder, false);
-            rotor = new GameObject("Rotor").transform;
-            rotor.SetParent(model, false);
-            rotor.localPosition = new Vector3(0f, 1.1f, 0f);
-            Art.Box("BladeA", rotor, Vector3.zero, new Vector3(7f, 0.05f, 0.3f), Art.Lit(new Color(0.12f, 0.12f, 0.12f)), null, false);
-            Art.Box("BladeB", rotor, Vector3.zero, new Vector3(0.3f, 0.05f, 7f), Art.Lit(new Color(0.12f, 0.12f, 0.12f)), null, false);
-            tailRotor = new GameObject("TailRotor").transform;
-            tailRotor.SetParent(model, false);
-            tailRotor.localPosition = new Vector3(0.2f, 0.75f, -4.3f);
-            Art.Box("TailBlade", tailRotor, Vector3.zero, new Vector3(0.05f, 1.4f, 0.15f), Art.Lit(new Color(0.12f, 0.12f, 0.12f)), null, false);
-            muzzle = new GameObject("Muzzle").transform;
-            muzzle.SetParent(model, false);
-            muzzle.localPosition = new Vector3(0f, -0.7f, 2.2f);
         }
 
         protected override void Aim(float dt)

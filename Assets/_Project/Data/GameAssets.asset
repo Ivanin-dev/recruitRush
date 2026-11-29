@@ -41,6 +41,21 @@ MonoBehaviour:
   strikeTankShell: {fileID: 2051553512169892971, guid: eab0b86fd4426d64f88a9a2366d88a39, type: 3}
   strikeBoulder: {fileID: 2943540772478230949, guid: 2cea2ad8caf2be946b89e262a3b04185, type: 3}
   strikeRocket: {fileID: 4939564414778740827, guid: a579e21a94f880e498ed587dedcba8a7, type: 3}
+  enemyGrunt: {fileID: 627736788535920229, guid: bdd648db8acb11440a188c377d5513ba, type: 3}
+  enemyRunner: {fileID: 6529690606530335249, guid: 1c7439cb722c5c14ab172a010be29d92, type: 3}
+  enemyHeavy: {fileID: 1010654122428702642, guid: f8ac00349e4db6746852d0ba24af03e6, type: 3}
+  enemyRifleman: {fileID: 2487968010201452857, guid: 0c43e6763bd603d479e7e3d3edae4d33, type: 3}
+  enemyKamikaze: {fileID: 9154927109855308876, guid: 46c714989440b8e499f937b75664b4b6, type: 3}
+  enemyShield: {fileID: 1174598352567361149, guid: de00e9a314e7e7e43b4fa695620cc242, type: 3}
+  enemyGrenadier: {fileID: 8411431071343002099, guid: f6af3766160f2da4cb20a404e5471c57, type: 3}
+  enemyCrowd: {fileID: 8383762637290510387, guid: a177a0dbbe53a19478a3148c39e96e86, type: 3}
+  soldierUnit: {fileID: 9053424288074236423, guid: cdadc1a41f9025e49a3be62d7931e867, type: 3}
+  commanderUnit: {fileID: 3722599035029514861, guid: ea5101a6a8ec82b4d9ad9d7c0e42459e, type: 3}
+  trooperUnit: {fileID: 100572612110264683, guid: 2a0279a640ad1f2489b72fa8a4cc4c0a, type: 3}
+  bossJuggernaut: {fileID: 1256998190170279115, guid: aa256a678cefe6249b50d2e556667b65, type: 3}
+  bossTank: {fileID: 7681180561170392139, guid: 294247c847f0a374c9268a8fd231176a, type: 3}
+  bossHelicopter: {fileID: 7783985592020949406, guid: 17f49ace1299f014a87176dc566403d0, type: 3}
+  strafeMark: {fileID: 6916770454381834577, guid: 2fa803447fb9f3b408199eb6d66b0373, type: 3}
   playerSoldier: {fileID: 132888, guid: aa05473e4d04e834eb7a29b53251c8cf, type: 3}
   enemySoldier: {fileID: 100632, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
   heavySoldier: {fileID: 187294, guid: c119a327e0fdf4f4890b2d98da9e2914, type: 3}

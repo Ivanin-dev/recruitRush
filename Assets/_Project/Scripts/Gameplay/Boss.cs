@@ -6,9 +6,10 @@ namespace RecruitRush
 {
     /// <summary>
     /// Shared boss logic: HP bar, batched damage numbers, approach to a stop line, attack timer, death.
-    /// Subclasses build the look and implement <see cref="Attack"/>.
+    /// The look is a prefab per boss; subclasses set the numbers and implement <see cref="Attack"/>.
     /// </summary>
-    public abstract class Boss : Target
+    /// <remarks>The Target fields shown in the Inspector (hit box) are set by each boss's code.</remarks>
+    public abstract class Boss : Target, IPrefabParts
     {
         static readonly Color DamageColor = new(1f, 0.9f, 0.4f);
 
@@ -22,16 +23,28 @@ namespace RecruitRush
         protected float interval, stopZ, moveSpeed = 2f, attackRange = 40f, barHeight = 4.2f;
         protected readonly List<Renderer> renderers = new();
 
-        Transform hpBar, hpFill;
-        TMPro.TextMeshPro hpText;
-        float fireTimer, pendingDamage, popTimer;
+        [Header("Boss prefab parts")]
+        [Tooltip("Its height above the boss is set by code.")]
+        [SerializeField] Transform hpBar;
+        [Tooltip("Full width in the prefab; shrinks toward its left end.")]
+        [SerializeField] Transform hpFill;
+        [SerializeField] TMPro.TextMeshPro hpText;
+        [Tooltip("Bar material from half health on (levels with boss rage).")]
+        [SerializeField] Material enragedBar;
+        [Tooltip("White blink of the death throes.")]
+        [SerializeField] Material blink;
 
-        protected static T Create<T>(Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ, PlayerSquad squad) where T : Boss
+        float fireTimer, pendingDamage, popTimer;
+        Vector3 fillScale, fillPosition;
+
+        public virtual bool IsWired => hpBar && hpFill && hpText && enragedBar && blink;
+
+        protected static T Create<T>(T prefab, Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ,
+            PlayerSquad squad) where T : Boss
         {
-            var go = new GameObject(typeof(T).Name);
-            go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
-            var b = go.AddComponent<T>();
+            var b = Instantiate(prefab, parent);
+            b.name = typeof(T).Name;
+            b.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
             b.MaxHp = b.Hp = hp;
             b.killsPerHit = kills;
             b.interval = interval;
@@ -39,32 +52,29 @@ namespace RecruitRush
             b.squad = squad;
             b.Build();
             b.GetComponentsInChildren(b.renderers);
-            b.BuildHpBar();
+            b.renderers.RemoveAll(r => r.transform.IsChildOf(b.hpBar)); // the bar neither blinks nor moves the blast center
+            b.InitHpBar();
             return b;
         }
 
+        /// <summary>Sets the hit box and movement numbers of a freshly spawned boss.</summary>
         protected abstract void Build();
         protected abstract IEnumerator Attack();
         protected virtual void Aim(float dt) { }
 
-        void BuildHpBar()
+        void InitHpBar()
         {
-            hpBar = new GameObject("HpBar").transform;
-            hpBar.SetParent(transform, false);
             hpBar.localPosition = new Vector3(0f, barHeight, 0f);
-            hpBar.gameObject.AddComponent<Billboard>();
-            Art.Box("HpBg", hpBar, new Vector3(0f, 0f, 0.03f), new Vector3(3.4f, 0.4f, 0.05f), Art.Lit(new Color(0.1f, 0.1f, 0.1f)), null, false);
-            hpFill = Art.Box("HpFill", hpBar, new Vector3(0f, 0f, -0.01f), new Vector3(3.2f, 0.28f, 0.05f),
-                Art.Glow(new Color(0.9f, 0.2f, 0.15f)), null, false).transform;
-            hpText = Art.Text("HpText", hpBar, new Vector3(0f, 0.6f, -0.03f), "", 0.8f, Color.white);
+            fillScale = hpFill.localScale;
+            fillPosition = hpFill.localPosition;
             UpdateBar();
         }
 
         void UpdateBar()
         {
             float f = MaxHp > 0f ? Hp / MaxHp : 0f;
-            hpFill.localScale = new Vector3(3.2f * f, 0.28f, 0.05f);
-            hpFill.localPosition = new Vector3(-1.6f + 1.6f * f, 0f, -0.01f);
+            hpFill.localScale = new Vector3(fillScale.x * f, fillScale.y, fillScale.z);
+            hpFill.localPosition = fillPosition + Vector3.right * (fillScale.x * 0.5f * (f - 1f));
             hpText.text = Mathf.CeilToInt(Hp).ToString();
         }
 
@@ -91,7 +101,7 @@ namespace RecruitRush
         {
             Enraged = true;
             interval *= 0.65f;
-            hpFill.GetComponent<MeshRenderer>().sharedMaterial = Art.Glow(new Color(1f, 0.5f, 0.1f));
+            hpFill.GetComponent<MeshRenderer>().sharedMaterial = enragedBar;
             ExplosionFX.Spawn(transform.position + Vector3.up * 2f, 2.5f, false);
             Sfx.Boom(1.5f);
             Haptics.Heavy();
@@ -150,20 +160,10 @@ namespace RecruitRush
             float lane = LaneCenter(squad.transform.position.x);
             float laneW = LevelDirector.LaneWidth(lane), half = laneW * 0.5f;
             float z0 = squad.transform.position.z - 3f, z1 = transform.position.z - depth;
-            float len = z1 - z0;
-            var mark = new GameObject("StrafeMark").transform;
-            mark.position = new Vector3(lane, 0f, 0f);
-            Art.Box("Stripe", mark, new Vector3(0f, 0.06f, (z0 + z1) * 0.5f), new Vector3(laneW - 0.3f, 0.01f, len),
-                Art.Translucent(new Color(danger.r, danger.g, danger.b, 0.25f)), null, false);
-            foreach (int s in new[] { -1, 1 })
-                Art.Box("Edge", mark, new Vector3(s * (half - 0.15f), 0.07f, (z0 + z1) * 0.5f), new Vector3(0.18f, 0.01f, len), Art.Emissive(danger, 2f), null, false);
-            var fill = Art.Box("Fill", mark, new Vector3(0f, 0.065f, z1), new Vector3(laneW - 0.6f, 0.01f, 0.01f),
-                Art.Translucent(new Color(danger.r, danger.g * 1.6f, danger.b, 0.45f)), null, false).transform;
+            var mark = StrafeMark.Spawn(lane, laneW, z0, z1);
             for (float t = 0f; t < warn && Alive; t += Time.deltaTime)
             {
-                float l = len * (t / warn);
-                fill.localScale = new Vector3(laneW - 0.6f, 0.01f, Mathf.Max(0.01f, l));
-                fill.localPosition = new Vector3(0f, 0.065f, z1 - l * 0.5f);
+                mark.Progress(t / warn);
                 yield return null;
             }
             Destroy(mark.gameObject);
@@ -219,13 +219,12 @@ namespace RecruitRush
         /// </summary>
         protected virtual IEnumerator DeathSequence()
         {
-            var white = Art.Lit(Color.white);
             var originals = new Material[renderers.Count];
             for (int i = 0; i < renderers.Count; i++) originals[i] = renderers[i] ? renderers[i].sharedMaterial : null;
             void Blink(bool on)
             {
                 for (int i = 0; i < renderers.Count; i++)
-                    if (renderers[i]) renderers[i].sharedMaterial = on ? white : originals[i];
+                    if (renderers[i]) renderers[i].sharedMaterial = on ? blink : originals[i];
             }
 
             // 1) Agony.

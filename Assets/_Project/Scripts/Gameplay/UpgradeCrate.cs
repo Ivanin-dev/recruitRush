@@ -82,9 +82,7 @@ namespace RecruitRush
             }
             for (int i = 0; i < n; i++)
             {
-                Transform u = UnitFactory.HasModels
-                    ? UnitFactory.Model(transform, Art.Assets.playerSoldier, UnitFactory.SoldierHeight, Art.Assets.shooterAnimator) // standing, not running in place
-                    : UnitFactory.Soldier(transform, PlayerSquad.UniformColor, PlayerSquad.HelmetColor, out _);
+                var u = SoldierView.Spawn(Art.Assets.soldierUnit, transform); // standing, not running in place
                 u.localPosition = new Vector3((i - (n - 1) * 0.5f) * 0.6f, 1.29f, 0f);
                 u.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 riders.Add(u);
