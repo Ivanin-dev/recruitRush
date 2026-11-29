@@ -18,7 +18,7 @@ Where a file or class is named without a tag, it exists in the project.
 | 2 | Haze over the track | **Partly fixed.** Fog is already 95-175 m `[code]`, not 45-120. Still wrong: fog end (175) is beyond the camera far clip (160) `[code]`; fog colour is cool (0.86, 0.92, 0.98) while the ground is warm; background is a blue `Sky` (0.62, 0.83, 1.0) `[code]`, so fog and background disagree. See §2-3. |
 | 3 | Flat lighting | **Open.** Sun 1.55, Trilight ambient, shadows 50 m `[code]`. Needs a device check. See §3. |
 | 4 | Three lane colours fight | **Fixed.** Lanes use one `LaneSlab` value (0.76, 0.76, 0.75) `[code]`; the WorldBuilder comment says meaning is carried by objects. |
-| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, ProjectSetup.cs:229-231]`. Whether they share a material or atlas is **to verify in the prefabs**. `UniformColor` and `HelmetColor` only apply in the no-model fallback (`UnitFactory.Soldier`, Art.cs). |
+| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, ProjectSetup.cs:229-231]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
 | 6 | Units float, no contact shadows | **Open.** Shadow distance 50, map 1024, one cascade, soft shadows off `[code, Mobile_RPAsset.asset]`. No blob shadows yet. |
 | 7 | Random scatter along the road | **Open.** `WorldBuilder.Decor()` still picks one of six props every 3-6 m `[code]`. |
 | 8 | Gates and crates are boxes with text | **Open.** `UpgradeCrate` has a number plate; gate icons and HP bars are `[new]`. |
@@ -36,7 +36,7 @@ Each topic has one owner. Do not set the same value in a second place.
 | Camera pose, zoom, shake | `Gameplay/CameraFollow.cs` | The camera pose from `ProjectSetup` (height 12.5, pitch 50) is replaced by `CameraFollow.Snap()`. |
 | Shadows, render scale, MSAA | `Settings/Mobile_RPAsset.asset` | |
 | Ground, road, lanes, walls, props, colours | `Gameplay/WorldBuilder.cs` constants | |
-| Unit colours (fallback only) | `PlayerSquad.UniformColor`, `Enemy.UniformColor` | Used only without prefabs. |
+| Unit looks | `Prefabs/SoldierUnit`, `CommanderUnit`, `Enemy*`, `Boss*` | Model, size, gear and markers are set in the prefab. |
 
 ---
 
@@ -113,10 +113,10 @@ Why the fog numbers: the top of the screen is about 115 m from the camera, so fo
 | Road centre | `Asphalt` (0.66, 0.67, 0.68), light concrete | keep. Dark asphalt `#3B4048` is a test option if the squad does not read. |
 | Lane slabs | `LaneSlab` (0.76, 0.76, 0.75) | keep |
 | Props | `Olive`, `TentColor`, `SandBag`, `Metal`, `Rust` in WorldBuilder | keep; background palette, S ≤ 30%. No red or blue props. |
-| Squad uniform (fallback) | `PlayerSquad.UniformColor` (0.36, 0.45, 0.25) | olive, keep |
-| Squad helmet | `PlayerSquad.HelmetColor` (0.26, 0.33, 0.18) fallback; prefab atlas with models | team blue `#2D8CFF` on helmets and shoulders, via a player atlas (§6) `[new]` |
-| Commander | `PlayerSquad.CommanderHelmet` gold (0.90, 0.72, 0.20) fallback | keep gold; scale ×1.3 `[preset]` |
-| Enemy uniform (fallback) | `Enemy.UniformColor` (0.62, 0.18, 0.15), red; `Enemy.HelmetColor` (0.38, 0.10, 0.08) | accent red armband/helmet on a neutral uniform |
+| Squad uniform | model texture in `SoldierUnit` | olive, keep |
+| Squad helmet | model atlas in `SoldierUnit` | team blue `#2D8CFF` on helmets and shoulders, via a player atlas (§6) `[new]` |
+| Commander | gold marker in `CommanderUnit` (0.90, 0.72, 0.20) | keep gold; scale ×1.3 `[preset]` |
+| Enemy uniform | model texture in `Enemy*` prefabs | accent red armband/helmet on a neutral uniform |
 | Gates, crates, rewards | see UI-HUD.md (`UiTheme`) | |
 
 Avoid acid neon: emissives only on small elements, at HDR ×1.5-3, not ×5 and up.

@@ -10,15 +10,20 @@ namespace RecruitRush
     public class BossJuggernaut : Boss
     {
         const float GiantHeight = 4.2f;
-        static readonly Color Armor = new(0.32f, 0.3f, 0.33f);
-        static readonly Color Visor = new(1f, 0.35f, 0.2f);
 
-        Transform model;
+        [Header("Prefab parts")]
+        [Tooltip("The giant's model, modelled to 4.2 m. Its animation speed is driven by code.")]
+        [SerializeField] SoldierView model;
+        [Tooltip("Ring of the ground slam, hidden in the prefab.")]
+        [SerializeField] GameObject shockwave;
+
         Animator animator;
         bool hinted;
 
+        public override bool IsWired => base.IsWired && model && model.IsWired && shockwave;
+
         public static BossJuggernaut Create(Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ, PlayerSquad squad) =>
-            Create<BossJuggernaut>(parent, pos, hp, kills, interval, stopZ, squad);
+            Create(Art.Assets.bossJuggernaut, parent, pos, hp, kills, interval, stopZ, squad);
 
         protected override void Build()
         {
@@ -29,24 +34,9 @@ namespace RecruitRush
             moveSpeed = 4.5f;
             attackRange = 9f; // melee: only once it has marched up close
 
-            if (UnitFactory.HasModels)
-            {
-                var assets = Art.Assets;
-                // Built facing +Z inside a root that is already turned toward the squad.
-                model = UnitFactory.Model(transform, assets.heavySoldier ? assets.heavySoldier : assets.enemySoldier, GiantHeight);
-                animator = model.GetComponentInChildren<Animator>();
-                if (animator) animator.speed = 0.55f; // heavy, stomping gait
-            }
-            else
-            {
-                model = new GameObject("Giant").transform;
-                model.SetParent(transform, false);
-                Art.Box("Legs", model, new Vector3(0f, 1f, 0f), new Vector3(1.6f, 2f, 1f), Art.Lit(Armor));
-                Art.Box("Torso", model, new Vector3(0f, 2.8f, 0f), new Vector3(2.4f, 1.8f, 1.4f), Art.Lit(Armor));
-                Art.Box("Head", model, new Vector3(0f, 3.95f, 0f), new Vector3(0.9f, 0.7f, 0.9f), Art.Lit(Armor));
-            }
-            // Glowing visor so the giant reads as the boss at a glance.
-            Art.Box("Visor", model, new Vector3(0f, GiantHeight * 0.83f, 0.35f), new Vector3(0.7f, 0.15f, 0.1f), Art.Glow(Visor), null, false);
+            model.Desync();
+            animator = model.GetComponentInChildren<Animator>();
+            if (animator) animator.speed = 0.55f; // heavy, stomping gait
         }
 
         /// <summary>Cycle: slam (jump the shockwave) → boulders (step aside) → slam → roar (reinforcements).</summary>
@@ -103,8 +93,10 @@ namespace RecruitRush
             ExplosionFX.Spawn(front, 2f, true);
             var gm = GameManager.I;
             if (gm && gm.Level <= 2 && !hinted) { hinted = true; gm.UI.ShowBanner("TAP TO JUMP THE SHOCKWAVE!", UiTheme.Current.orange); }
-            var ring = Art.Box("Shockwave", null, front + Vector3.up * 0.08f, Vector3.one, Art.Emissive(new Color(1f, 0.5f, 0.15f), 2f), Prims.Cylinder, false).transform;
-            var core = Art.Box("Core", ring, new Vector3(0f, 0.6f, 0f), new Vector3(0.94f, 1f, 0.94f), Art.Lit(new Color(0.55f, 0.5f, 0.45f)), Prims.Cylinder, false);
+            var ring = Instantiate(shockwave).transform;
+            ring.name = "Shockwave";
+            ring.position = front + Vector3.up * 0.08f;
+            ring.gameObject.SetActive(true);
             float reach = Mathf.Max(2f, front.z - squad.transform.position.z) + 1f;
             const float travel = 0.8f;
             for (float t = 0f; t < travel; t += Time.deltaTime)

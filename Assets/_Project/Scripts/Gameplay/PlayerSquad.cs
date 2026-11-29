@@ -9,7 +9,6 @@ namespace RecruitRush
         class Unit
         {
             public Transform root;
-            public Transform gun;
             public float phase;
             /// <summary>Still running in from <see cref="SpawnFrom"/> (moves at running speed, not snapped to its slot).</summary>
             public bool runIn;
@@ -24,10 +23,6 @@ namespace RecruitRush
         public float roadHalfWidth = 4.5f;
         public float range = 34f;
 
-        public static readonly Color UniformColor = new(0.36f, 0.45f, 0.25f);
-        public static readonly Color HelmetColor = new(0.26f, 0.33f, 0.18f);
-        public static readonly Color CommanderUniform = new(0.18f, 0.32f, 0.6f);
-        public static readonly Color CommanderHelmet = new(0.9f, 0.72f, 0.2f);
         /// <summary>The commander fires faster and harder than a soldier, so a lone start is playable.</summary>
         public const float CommanderDamageMul = 3f, CommanderRateMul = 2f;
         /// <summary>How far to either side of its line a soldier will engage a target (meters).</summary>
@@ -185,11 +180,7 @@ namespace RecruitRush
                     if (Tier < Weapons.MaxTier)
                     {
                         Tier++;
-                        foreach (var u in units)
-                        {
-                            ApplyGun(u);
-                            Pop.Play(u.root, 0.7f);
-                        }
+                        foreach (var u in units) Pop.Play(u.root, 0.7f);
                     }
                     else FireRateMul += Upgrades.FireRateStep;
                     break;
@@ -201,33 +192,15 @@ namespace RecruitRush
 
         void SpawnUnit()
         {
-            // Unit 0 is the commander: bigger, distinct colors, always the last to fall.
+            // Unit 0 is the commander (its own prefab: bigger, with a marker), always the last to fall.
             bool commander = units.Count == 0;
-            Transform root, gun = null;
-            if (UnitFactory.HasModels)
-            {
-                // The squad holds its ground and fires; only the world's contents come at it.
-                root = UnitFactory.Model(unitsRoot, Art.Assets.playerSoldier, commander ? 1.3f : UnitFactory.SoldierHeight,
-                    Art.Assets.shooterAnimator);
-                if (commander) // gold chevron marks the commander inside a big crowd
-                    Art.Box("Marker", root, new Vector3(0f, 1.55f, 0f), new Vector3(0.22f, 0.22f, 0.22f), Art.Glow(CommanderHelmet), Prims.Sphere, false);
-            }
-            else
-            {
-                root = UnitFactory.Soldier(unitsRoot, commander ? CommanderUniform : UniformColor,
-                    commander ? CommanderHelmet : HelmetColor, out gun);
-                if (commander)
-                {
-                    root.localScale = Vector3.one * 1.35f;
-                    Art.Box("Beret", root, new Vector3(0f, 0.9f, 0f), new Vector3(0.28f, 0.08f, 0.28f), Art.Lit(CommanderHelmet), Prims.Cylinder, false);
-                }
-            }
+            // The squad holds its ground and fires; only the world's contents come at it.
+            var root = SoldierView.Spawn(commander ? Art.Assets.commanderUnit : Art.Assets.soldierUnit, unitsRoot);
             bool runIn = SpawnFrom.HasValue;
             root.position = runIn
                 ? SpawnFrom.Value + new Vector3(Random.Range(-1.5f, 1.5f), 0f, Random.Range(-1f, 1f))
                 : transform.position + Formation.Slot(units.Count, Spacing) * 0.3f;
-            var u = new Unit { root = root, gun = gun, phase = Random.value * 10f, runIn = runIn };
-            ApplyGun(u);
+            var u = new Unit { root = root, phase = Random.value * 10f, runIn = runIn };
             units.Add(u);
             Pop.Play(root, 0f);
         }
@@ -238,14 +211,6 @@ namespace RecruitRush
             units.RemoveAt(index);
             u.root.SetParent(null, true);
             DeathFly.Launch(u.root, u.root.position - hitFrom);
-        }
-
-        void ApplyGun(Unit u)
-        {
-            if (!u.gun) return; // imported models carry their own weapon
-            u.gun.localScale = Weapons.GunScale[Tier];
-            u.gun.localPosition = Weapons.GunPos[Tier];
-            u.gun.GetComponent<MeshRenderer>().sharedMaterial = Art.Lit(Weapons.GunColor[Tier]);
         }
 
         void Update()
@@ -261,7 +226,6 @@ namespace RecruitRush
             float follow = 1f - Mathf.Exp(-12f * dt);
             float time = Time.time;
             float spacing = Spacing;
-            bool running = Firing;
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
@@ -279,7 +243,7 @@ namespace RecruitRush
                 else
                 {
                     np = Vector3.Lerp(cur, target, follow);
-                    bob = running && !u.gun ? 0f : running ? Mathf.Abs(Mathf.Sin(time * 13f + u.phase)) * 0.08f : 0f;
+                    bob = 0f; // stands and fires
                 }
                 u.root.SetPositionAndRotation(new Vector3(np.x, bob + JumpHeight, np.z), Quaternion.identity);
             }
