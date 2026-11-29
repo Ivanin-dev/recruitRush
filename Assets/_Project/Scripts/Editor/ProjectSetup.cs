@@ -22,6 +22,7 @@ namespace RecruitRush.EditorTools
         /// <summary>Hand-tuned asset kept in git; setup only places it in a new scene.</summary>
         const string FxPrefabPath = Root + "/Prefabs/Fx.prefab";
         const string BarricadePrefabPath = Root + "/Prefabs/Barricade.prefab";
+        const string BarrelPrefabPath = Root + "/Prefabs/ExplosiveBarrel.prefab";
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
@@ -92,6 +93,7 @@ namespace RecruitRush.EditorTools
             assets.fxSmoke = MakeParticleMaterial(Root + "/Materials/M_FxSmoke.mat", 1f);
             AssignUnitModels(assets);
             if (!assets.barricade) assets.barricade = AssetDatabase.LoadAssetAtPath<Barricade>(BarricadePrefabPath);
+            if (!assets.explosiveBarrel) assets.explosiveBarrel = AssetDatabase.LoadAssetAtPath<ExplosiveBarrel>(BarrelPrefabPath);
             SetupText(assets);
             EditorUtility.SetDirty(assets);
             profile = MakeVolumeProfile(Root + "/Data/VP_Game.asset");
@@ -103,6 +105,8 @@ namespace RecruitRush.EditorTools
         {
             if (!assets.barricade || !assets.barricade.IsWired)
                 throw new Exception("GameAssets: Barricade prefab or one of its parts is missing");
+            if (!assets.explosiveBarrel)
+                throw new Exception("GameAssets: ExplosiveBarrel prefab is missing");
         }
 
         static void CreateScene(GameAssets assets, VolumeProfile profile)

@@ -23,6 +23,7 @@ namespace RecruitRush
 
         [Header("Object prefabs")]
         public Barricade barricade;
+        public ExplosiveBarrel explosiveBarrel;
 
         [Header("Unit models (optional: falls back to primitives when empty)")]
         public GameObject playerSoldier;
