@@ -4,39 +4,44 @@ namespace RecruitRush
 {
     /// <summary>
     /// Barricade closing a side corridor. While it stands, that corridor's conveyor is frozen.
-    /// Looks: danger = red/white hazard planks between light posts, HP on a deep indigo plate.
+    /// The look (planks, posts, HP plate and text) lives in Prefabs/Barricade.prefab, referenced by GameAssets.
     /// </summary>
     public class Barricade : Target
     {
-        static Color Wood => UiTheme.Current.red;               // hazard red (danger role); name kept for FX calls
-        static readonly Color WoodDark = new(0.97f, 0.96f, 0.93f); // hazard white
-        static readonly Color Steel = new(0.9f, 0.9f, 0.88f);
+        [Header("Prefab parts")]
+        [Tooltip("Punches when hit.")]
+        [SerializeField] Transform body;
+        [SerializeField] TMPro.TextMeshPro hpText;
+        [Tooltip("Colour of hit sparks and explosion debris.")]
+        [SerializeField] Color debrisColor = Color.red;
 
         float hp;
-        TMPro.TextMeshPro hpText;
-        Transform body;
         float punch;
+        Vector3 bodyScale;
 
+        /// <summary>The prefab parts the script needs are assigned.</summary>
+        public bool IsWired => body && hpText;
+
+        void Awake()
+        {
+            if (body) bodyScale = body.localScale; // the hit punch scales relative to the prefab's own value
+        }
+
+        /// <summary>
+        /// The hit box (the Target fields shown in the Inspector) is set here by gameplay, not by the prefab.
+        /// </summary>
+        /// <param name="width">Hit width; the prefab's planks are modelled to the same corridor width.</param>
         public static Barricade Spawn(Transform parent, Vector3 pos, float hp, float width)
         {
-            var go = new GameObject("Barricade");
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            var b = go.AddComponent<Barricade>();
+            var b = Instantiate(Art.Assets.barricade, parent);
+            b.name = "Barricade";
+            b.transform.position = pos;
             b.hp = hp;
             b.halfWidth = width * 0.5f;
             b.depth = 0.35f;
             b.hitHeight = 0.8f;
-
-            b.body = new GameObject("Body").transform;
-            b.body.SetParent(go.transform, false);
-            for (int i = 0; i < 3; i++)
-                Art.Box("Plank", b.body, new Vector3(0f, 0.3f + i * 0.5f, 0f), new Vector3(width, 0.42f, 0.3f), Art.Lit(i % 2 == 0 ? Wood : WoodDark));
-            foreach (int s in new[] { -1, 1 })
-                Art.Box("Post", b.body, new Vector3(s * (width * 0.5f - 0.15f), 0.8f, -0.05f), new Vector3(0.22f, 1.7f, 0.42f), Art.Lit(Steel));
-            Art.MakePill("Plate", b.body, new Vector3(0f, 0.8f, -0.2f), 1.3f, 0.75f, UiTheme.Current.slateFace, UiTheme.Current.slateLip, 0.06f);
-            b.hpText = Art.Text("Hp", b.body, new Vector3(0f, 0.8f, -0.26f), Mathf.CeilToInt(hp).ToString(), 0.6f, Color.white);
-            Art.Fit(b.hpText, 1f);
+            b.airHeight = 0f;
+            b.hpText.text = Mathf.CeilToInt(hp).ToString();
             return b;
         }
 
@@ -44,7 +49,7 @@ namespace RecruitRush
         {
             if (punch <= 0f) return;
             punch = Mathf.MoveTowards(punch, 0f, Time.deltaTime * 6f);
-            body.localScale = Vector3.one * (1f + punch * 0.06f);
+            body.localScale = bodyScale * (1f + punch * 0.06f);
         }
 
         public override void TakeHit(float damage)
@@ -55,11 +60,11 @@ namespace RecruitRush
             hpText.text = Mathf.Max(0, Mathf.CeilToInt(hp)).ToString();
             Sfx.CrateHit();
             if (Random.value < 0.3f)
-                Fx.Sparks(transform.position + new Vector3(Random.Range(-1f, 1f), Random.Range(0.3f, 1.4f), -depth), Wood, 2);
+                Fx.Sparks(transform.position + new Vector3(Random.Range(-1f, 1f), Random.Range(0.3f, 1.4f), -depth), debrisColor, 2);
             if (hp > 0f) return;
 
             Alive = false;
-            ExplosionFX.Spawn(transform.position + Vector3.up * 0.8f, 2f, Wood);
+            ExplosionFX.Spawn(transform.position + Vector3.up * 0.8f, 2f, debrisColor);
             Sfx.Boom(1f);
             Haptics.Medium();
             var gm = GameManager.I;

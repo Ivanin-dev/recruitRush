@@ -21,6 +21,9 @@ namespace RecruitRush
         [Tooltip("HUD font material: outline + hard drop shadow (OUTLINE_ON + UNDERLAY_ON kept on an asset so the variant ships).")]
         public Material fontHud;
 
+        [Header("Object prefabs")]
+        public Barricade barricade;
+
         [Header("Unit models (optional: falls back to primitives when empty)")]
         public GameObject playerSoldier;
         public GameObject enemySoldier;

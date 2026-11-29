@@ -21,6 +21,7 @@ namespace RecruitRush.EditorTools
         const string ScenePath = Root + "/Scenes/Game.unity";
         /// <summary>Hand-tuned asset kept in git; setup only places it in a new scene.</summary>
         const string FxPrefabPath = Root + "/Prefabs/Fx.prefab";
+        const string BarricadePrefabPath = Root + "/Prefabs/Barricade.prefab";
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
@@ -70,6 +71,7 @@ namespace RecruitRush.EditorTools
             var volume = UnityEngine.Object.FindAnyObjectByType<Volume>();
             if (!game || !game.assets) throw new Exception(ScenePath + ": GameManager or its Assets reference is missing");
             if (!Camera.main) throw new Exception(ScenePath + ": no camera tagged MainCamera");
+            CheckObjectPrefabs(game.assets);
             var fx = UnityEngine.Object.FindAnyObjectByType<Fx>();
             if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
             if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
@@ -89,6 +91,7 @@ namespace RecruitRush.EditorTools
             assets.fxGlow = MakeParticleMaterial(Root + "/Materials/M_FxGlow.mat", 3f);
             assets.fxSmoke = MakeParticleMaterial(Root + "/Materials/M_FxSmoke.mat", 1f);
             AssignUnitModels(assets);
+            if (!assets.barricade) assets.barricade = AssetDatabase.LoadAssetAtPath<Barricade>(BarricadePrefabPath);
             SetupText(assets);
             EditorUtility.SetDirty(assets);
             profile = MakeVolumeProfile(Root + "/Data/VP_Game.asset");
@@ -96,9 +99,16 @@ namespace RecruitRush.EditorTools
             return assets;
         }
 
+        static void CheckObjectPrefabs(GameAssets assets)
+        {
+            if (!assets.barricade || !assets.barricade.IsWired)
+                throw new Exception("GameAssets: Barricade prefab or one of its parts is missing");
+        }
+
         static void CreateScene(GameAssets assets, VolumeProfile profile)
         {
             // Checked before the current scene is replaced.
+            CheckObjectPrefabs(assets);
             var fxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FxPrefabPath);
             if (!fxPrefab) throw new Exception(FxPrefabPath + " is missing: restore it from git");
 
