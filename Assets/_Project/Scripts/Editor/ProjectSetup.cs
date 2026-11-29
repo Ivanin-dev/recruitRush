@@ -21,6 +21,7 @@ namespace RecruitRush.EditorTools
         const string ScenePath = Root + "/Scenes/Game.unity";
         /// <summary>Hand-tuned asset kept in git; setup only places it in a new scene.</summary>
         const string FxPrefabPath = Root + "/Prefabs/Fx.prefab";
+        const string WorldPrefabPath = Root + "/Prefabs/World.prefab";
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
@@ -73,6 +74,8 @@ namespace RecruitRush.EditorTools
             CheckObjectPrefabs(game.assets);
             var fx = UnityEngine.Object.FindAnyObjectByType<Fx>();
             if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
+            var world = UnityEngine.Object.FindAnyObjectByType<WorldBuilder>();
+            if (!world || !world.IsWired) throw new Exception(ScenePath + ": World prefab or one of its parts is missing");
             if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
         }
 
@@ -108,7 +111,8 @@ namespace RecruitRush.EditorTools
             foreach (var f in ObjectPrefabFields)
             {
                 if (f.GetValue(assets) as UnityEngine.Object) continue;
-                string path = $"{Root}/Prefabs/{char.ToUpperInvariant(f.Name[0])}{f.Name.Substring(1)}.prefab";
+                string folder = f.FieldType == typeof(HudView) ? "Prefabs/UI" : "Prefabs"; // screens have their own folder
+                string path = $"{Root}/{folder}/{char.ToUpperInvariant(f.Name[0])}{f.Name.Substring(1)}.prefab";
                 f.SetValue(assets, AssetDatabase.LoadAssetAtPath(path, f.FieldType));
             }
         }
@@ -131,6 +135,8 @@ namespace RecruitRush.EditorTools
             CheckObjectPrefabs(assets);
             var fxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FxPrefabPath);
             if (!fxPrefab) throw new Exception(FxPrefabPath + " is missing: restore it from git");
+            var worldPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WorldPrefabPath);
+            if (!worldPrefab) throw new Exception(WorldPrefabPath + " is missing: restore it from git");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -168,6 +174,7 @@ namespace RecruitRush.EditorTools
 
             new GameObject("Game").AddComponent<GameManager>().assets = assets;
             PrefabUtility.InstantiatePrefab(fxPrefab, scene);
+            PrefabUtility.InstantiatePrefab(worldPrefab, scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
