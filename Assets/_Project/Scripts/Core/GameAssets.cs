@@ -8,9 +8,10 @@ namespace RecruitRush
     {
         public Material lit;
         public Material glow;
-        [Tooltip("Transparent URP particle material with HDR tint (sparks, fire, flashes).")]
+        // Particles in game use M_ParticleGlow / M_ParticleSmoke on Prefabs/Fx.prefab, not these two.
+        [Tooltip("Not used at runtime. Particle look: Prefabs/Fx.prefab and M_ParticleGlow.")]
         public Material fxGlow;
-        [Tooltip("Transparent URP particle material (smoke, dust).")]
+        [Tooltip("Template for translucent world meshes. Smoke particle look: M_ParticleSmoke.")]
         public Material fxSmoke;
 
         [Header("Text")]

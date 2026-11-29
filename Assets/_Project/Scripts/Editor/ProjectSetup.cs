@@ -19,6 +19,8 @@ namespace RecruitRush.EditorTools
     {
         const string Root = "Assets/_Project";
         const string ScenePath = Root + "/Scenes/Game.unity";
+        /// <summary>Hand-tuned asset kept in git; setup only places it in a new scene.</summary>
+        const string FxPrefabPath = Root + "/Prefabs/Fx.prefab";
         static Color Sky => SceneLook.Sky;
 
         [MenuItem("Recruit Rush/Rebuild Game Scene")]
@@ -68,6 +70,8 @@ namespace RecruitRush.EditorTools
             var volume = UnityEngine.Object.FindAnyObjectByType<Volume>();
             if (!game || !game.assets) throw new Exception(ScenePath + ": GameManager or its Assets reference is missing");
             if (!Camera.main) throw new Exception(ScenePath + ": no camera tagged MainCamera");
+            var fx = UnityEngine.Object.FindAnyObjectByType<Fx>();
+            if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
             if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
         }
 
@@ -94,6 +98,10 @@ namespace RecruitRush.EditorTools
 
         static void CreateScene(GameAssets assets, VolumeProfile profile)
         {
+            // Checked before the current scene is replaced.
+            var fxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FxPrefabPath);
+            if (!fxPrefab) throw new Exception(FxPrefabPath + " is missing: restore it from git");
+
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -129,6 +137,7 @@ namespace RecruitRush.EditorTools
             SceneLook.Apply(cam, sun);
 
             new GameObject("Game").AddComponent<GameManager>().assets = assets;
+            PrefabUtility.InstantiatePrefab(fxPrefab, scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
         }

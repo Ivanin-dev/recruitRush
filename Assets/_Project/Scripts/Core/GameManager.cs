@@ -45,7 +45,6 @@ namespace RecruitRush
             Application.targetFrameRate = 60;
             Time.timeScale = 1f;
             Art.Init(assets);
-            Fx.Init(assets);
             Sfx.Init();
             Level = Mathf.Max(1, PlayerPrefs.GetInt(LevelKey, 1));
             if (int.TryParse(CommandLine.Value("-level"), out int forced)) Level = Mathf.Max(1, forced);
