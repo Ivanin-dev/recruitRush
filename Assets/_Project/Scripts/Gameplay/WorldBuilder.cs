@@ -38,6 +38,8 @@ namespace RecruitRush
         public static Transform Walls { get; private set; }
         public const float WallsDownY = -1.1f;
         const float MinZ = -15f, Period = 90f;
+        /// <summary>Road, edge fence and lane dashes span this range (world z): past the squad and past the top of the view (~100 m ahead).</summary>
+        const float FenceFrom = -40f, FenceTo = 140f;
         /// <summary>Props start past the roadside barriers (road edge 9 m + barrier + half a tent), never on the road.</summary>
         const float DecorMinX = HalfWidth + 2.4f;
 
@@ -65,7 +67,7 @@ namespace RecruitRush
             // The map stays put: only corridor contents travel toward the squad, which holds its ground.
             scroller.enabled = false;
 
-            float len = Period + 10f, mid = MinZ + len * 0.5f;
+            float len = FenceTo - FenceFrom, mid = FenceFrom + len * 0.5f;
             Art.Box("Ground", root, new Vector3(0f, -0.12f, mid), new Vector3(120f, 0.2f, len + 60f), Art.Lit(Sand));
             Art.Box("Road", root, new Vector3(0f, -0.05f, mid), new Vector3(HalfWidth * 2f + 0.4f, 0.1f, len), Art.Lit(Asphalt));
 
@@ -75,7 +77,7 @@ namespace RecruitRush
                 Art.Box("Lane", root, new Vector3(lanes[i], 0.02f, mid), new Vector3(i == 1 ? 5.6f : LevelDirector.SideWidth + 0.3f, 0.02f, len), Art.Lit(LaneSlab), null, false);
 
             // Corridor walls between the lanes, from the barricade line to the horizon.
-            float wallStart = LevelDirector.ExitZ - 0.4f, wallLen = 100f;
+            float wallStart = LevelDirector.ExitZ - 0.4f, wallLen = FenceTo - wallStart;
             Walls = new GameObject("Walls").transform;
             Walls.SetParent(root, false);
             foreach (int s in Sides)
@@ -85,7 +87,7 @@ namespace RecruitRush
                 Art.Box("WallEnd", Walls, new Vector3(s * 2.95f, 0.6f, wallStart), new Vector3(0.45f, 1.2f, 0.45f), Art.Lit(WallEndColor));
             }
 
-            for (float z = MinZ; z < MinZ + Period; z += 3f)
+            for (float z = FenceFrom; z < FenceTo; z += 3f)
             {
                 foreach (int s in Sides)
                 {
