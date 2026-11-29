@@ -45,7 +45,6 @@ namespace RecruitRush
             Application.targetFrameRate = 60;
             Time.timeScale = 1f;
             Art.Init(assets);
-            Fx.Init(assets);
             Sfx.Init();
             Level = Mathf.Max(1, PlayerPrefs.GetInt(LevelKey, 1));
             if (int.TryParse(CommandLine.Value("-level"), out int forced)) Level = Mathf.Max(1, forced);
@@ -60,7 +59,6 @@ namespace RecruitRush
         {
             int fails = PlayerPrefs.GetInt(FailsLevelKey, 0) == Level ? PlayerPrefs.GetInt(FailsKey, 0) : 0;
             Config = LevelConfig.For(Level, fails);
-            SceneLook.ApplyRuntime();
             var world = new GameObject("World").transform;
             WorldBuilder.Build(world, new System.Random(Level * 7919 + 1));
 

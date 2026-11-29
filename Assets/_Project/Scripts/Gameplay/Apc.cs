@@ -8,27 +8,50 @@ namespace RecruitRush
     /// squad of troops right in front of you, then backs off.
     /// Readability: the only wheeled vehicle in the lane, red HP bar (vehicle role) with a "x8" troop count.
     /// </summary>
-    public class Apc : Target
+    public class Apc : Target, IPrefabParts
     {
         const float DropAhead = 17f;
-        static readonly Color Hull = new(0.45f, 0.22f, 0.18f);
-        static readonly Color HullDark = new(0.3f, 0.15f, 0.13f);
-        static readonly Color Wheel = new(0.1f, 0.1f, 0.1f);
+
+        [Header("Prefab parts")]
+        [Tooltip("Punches when hit; all its renderers turn to the burnt material on death. Built facing -Z.")]
+        [SerializeField] Transform body;
+        [Tooltip("Front door the troops pour out of.")]
+        [SerializeField] Transform door;
+        [SerializeField] Vector3 doorOpenPosition = new(0f, 0.5f, -2.6f);
+        [SerializeField] Vector3 doorOpenAngles = new(-80f, 0f, 0f);
+        [SerializeField] Transform hpBar;
+        [Tooltip("Full width in the prefab; shrinks toward its left end.")]
+        [SerializeField] Transform fill;
+        [SerializeField] TMPro.TextMeshPro hpText, troopsText;
+        [SerializeField] Material burnt;
+        [Tooltip("Dashed line across the middle lane: destroy the APC before it gets there.")]
+        [SerializeField] GameObject dropLinePrefab;
 
         float hp, maxHp, troopHp, runSpeed, dropZ, punch;
         int troops;
         bool deployed;
         PlayerSquad squad;
-        Transform body, fill, door, hpBar;
-        TMPro.TextMeshPro hpText;
         GameObject dropLine;
+        Vector3 bodyScale, fillScale, fillPosition;
 
+        public bool IsWired => body && door && hpBar && fill && hpText && troopsText && burnt && dropLinePrefab;
+
+        void Awake()
+        {
+            if (body) bodyScale = body.localScale;
+            if (fill)
+            {
+                fillScale = fill.localScale;
+                fillPosition = fill.localPosition;
+            }
+        }
+
+        /// <summary>The hit box (the Target fields shown in the Inspector) is set here by gameplay, not by the prefab.</summary>
         public static Apc Spawn(Transform parent, Vector3 pos, float hp, int troops, float troopHp, float runSpeed, PlayerSquad squad)
         {
-            var go = new GameObject("Apc");
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            var a = go.AddComponent<Apc>();
+            var a = Instantiate(Art.Assets.apc, parent);
+            a.name = "Apc";
+            a.transform.position = pos;
             a.hp = a.maxHp = hp;
             a.troops = troops;
             a.troopHp = troopHp;
@@ -37,53 +60,22 @@ namespace RecruitRush
             a.halfWidth = 1.25f;
             a.depth = 2.1f;
             a.hitHeight = 1f;
+            a.airHeight = 0f;
             a.dropZ = squad.transform.position.z + DropAhead;
-
-            // Built facing -Z (toward the squad).
-            var b = a.body = new GameObject("Body").transform;
-            b.SetParent(go.transform, false);
-            Art.Box("Hull", b, new Vector3(0f, 0.95f, 0.2f), new Vector3(2.2f, 1f, 3.6f), Art.Lit(Hull));
-            var nose = Art.Box("Nose", b, new Vector3(0f, 0.85f, -1.85f), new Vector3(2.1f, 0.7f, 0.9f), Art.Lit(Hull));
-            nose.transform.localRotation = Quaternion.Euler(-28f, 0f, 0f);
-            Art.Box("Skirt", b, new Vector3(0f, 0.55f, 0f), new Vector3(2.3f, 0.3f, 4f), Art.Lit(HullDark), null, false);
-            for (int i = 0; i < 3; i++)
-                foreach (int s in new[] { -1, 1 })
-                {
-                    var w = Art.Box("Wheel", b, new Vector3(s * 1.12f, 0.42f, -1.3f + i * 1.3f), new Vector3(0.8f, 0.14f, 0.8f), Art.Lit(Wheel), Prims.Cylinder, false);
-                    w.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                }
-            Art.Box("Turret", b, new Vector3(0f, 1.6f, -0.2f), new Vector3(0.8f, 0.35f, 0.9f), Art.Lit(HullDark));
-            var gun = Art.Box("Gun", b, new Vector3(0f, 1.62f, -1f), new Vector3(0.1f, 0.5f, 0.1f), Art.Lit(Wheel), Prims.Cylinder, false);
-            gun.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            // Front door the troops pour out of.
-            a.door = Art.Box("Door", b, new Vector3(0f, 0.9f, -2.2f), new Vector3(1.1f, 0.8f, 0.08f), Art.Lit(HullDark), null, false).transform;
-
-            var bar = a.hpBar = new GameObject("HpBar").transform;
-            bar.SetParent(go.transform, false);
-            bar.localPosition = new Vector3(0f, 2.6f, 0f);
-            bar.gameObject.AddComponent<Billboard>();
-            Art.Box("Bg", bar, new Vector3(0f, 0f, 0.02f), new Vector3(2f, 0.24f, 0.04f), Art.Lit(new Color(0.1f, 0.1f, 0.1f)), null, false);
-            a.fill = Art.Box("Fill", bar, new Vector3(0f, 0f, -0.01f), new Vector3(1.88f, 0.15f, 0.04f), Art.Glow(Threat.Vehicle), null, false).transform;
-            a.hpText = Art.Text("Hp", bar, new Vector3(0f, 0.38f, -0.03f), "", 0.42f, Color.white);
-            Art.Text("Troops", bar, new Vector3(1.45f, 0f, -0.03f), "x" + troops, 0.34f, Threat.Vehicle);
+            a.troopsText.text = "x" + troops;
             a.UpdateBar();
 
-            // DROP line across the middle lane: "kill it before it gets here".
-            a.dropLine = new GameObject("DropLine");
-            a.dropLine.transform.SetParent(parent, false);
+            a.dropLine = Instantiate(a.dropLinePrefab, parent);
+            a.dropLine.name = "DropLine";
             a.dropLine.transform.position = new Vector3(pos.x, 0f, a.dropZ);
-            float w2 = LevelDirector.CorridorWidth - 0.4f;
-            for (int i = 0; i < 6; i++)
-                Art.Box("Dash", a.dropLine.transform, new Vector3(-w2 * 0.5f + (i + 0.5f) * w2 / 6f, 0.05f, 0f), new Vector3(w2 / 6f * 0.6f, 0.012f, 0.28f),
-                    Art.Emissive(Threat.Vehicle, 1.8f), null, false);
             return a;
         }
 
         void UpdateBar()
         {
             float f = maxHp > 0f ? Mathf.Clamp01(hp / maxHp) : 0f;
-            fill.localScale = new Vector3(1.88f * f, 0.15f, 0.04f);
-            fill.localPosition = new Vector3(-0.94f + 0.94f * f, 0f, -0.01f);
+            fill.localScale = new Vector3(fillScale.x * f, fillScale.y, fillScale.z);
+            fill.localPosition = fillPosition + Vector3.right * (fillScale.x * 0.5f * (f - 1f));
             hpText.text = Mathf.Max(0, Mathf.CeilToInt(hp)).ToString();
         }
 
@@ -100,7 +92,7 @@ namespace RecruitRush
             if (punch > 0f)
             {
                 punch = Mathf.MoveTowards(punch, 0f, dt * 6f);
-                body.localScale = Vector3.one * (1f + punch * 0.04f);
+                body.localScale = bodyScale * (1f + punch * 0.04f);
             }
             Vector3 p = transform.position;
             if (!deployed)
@@ -121,8 +113,8 @@ namespace RecruitRush
         {
             deployed = true;
             if (dropLine) Destroy(dropLine);
-            door.localRotation = Quaternion.Euler(-80f, 0f, 0f);
-            door.localPosition = new Vector3(0f, 0.5f, -2.6f);
+            door.localRotation = Quaternion.Euler(doorOpenAngles);
+            door.localPosition = doorOpenPosition;
             float half = LevelDirector.CorridorWidth * 0.5f - 0.4f;
             for (int i = 0; i < troops; i++)
             {
@@ -154,7 +146,6 @@ namespace RecruitRush
             ExplosiveBarrel.Blast(transform.position, true, 3.2f);
             ExplosionFX.Spawn(transform.position + Vector3.up, 3.4f, true);
             Haptics.Heavy();
-            var burnt = Art.Lit(new Color(0.12f, 0.11f, 0.1f));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = burnt;
             hpBar.gameObject.SetActive(false);
             Destroy(gameObject, 1.2f);

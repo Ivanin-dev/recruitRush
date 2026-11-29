@@ -83,8 +83,7 @@ namespace RecruitRush
                 ExplosionFX.Spawn(from, 0.9f, false);
                 Sfx.Boom(0.4f);
                 float x = squad.transform.position.x + (i == 0 ? Random.Range(-0.6f, 0.6f) : Random.Range(2.5f, 4f) * (Random.value < 0.5f ? -1f : 1f));
-                ArtilleryStrike.SpawnShell(transform.parent, from, x, squad, 2f, 1.15f, killsPerHit + 1, new Color(1f, 0.45f, 0.15f),
-                    Vector3.one * 0.38f, Art.Glow(new Color(1f, 0.6f, 0.2f)));
+                ArtilleryStrike.SpawnShell(Art.Assets.strikeTankShell, transform.parent, from, x, squad, 2f, 1.15f, killsPerHit + 1);
                 yield return new WaitForSeconds(0.25f);
             }
         }

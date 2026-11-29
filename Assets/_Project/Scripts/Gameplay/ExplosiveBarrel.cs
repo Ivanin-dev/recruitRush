@@ -2,33 +2,33 @@ using UnityEngine;
 
 namespace RecruitRush
 {
-    /// <summary>Red barrel carried along with an enemy group: shoot it to blow up every enemy nearby.</summary>
-    public class ExplosiveBarrel : Target
+    /// <summary>
+    /// Red barrel carried along with an enemy group: shoot it to blow up every enemy nearby.
+    /// The look (body, glowing band, warning mark) lives in Prefabs/ExplosiveBarrel.prefab, referenced by GameAssets.
+    /// </summary>
+    public class ExplosiveBarrel : Target, IPrefabParts
     {
         const float BlastRadius = 2.6f;
         const int RamCost = 4;
-        static readonly Color Red = new(0.85f, 0.15f, 0.1f);
-        static readonly Color Band = new(1f, 0.8f, 0.15f);
 
         float hp, speed;
         PlayerSquad squad;
 
+        public bool IsWired => true;
+
+        /// <summary>The hit box (the Target fields shown in the Inspector) is set here by gameplay, not by the prefab.</summary>
         public static ExplosiveBarrel Spawn(Transform parent, Vector3 pos, float hp, float runSpeed, PlayerSquad squad)
         {
-            var go = new GameObject("ExplosiveBarrel");
-            go.transform.SetParent(parent, false);
-            go.transform.position = pos;
-            var b = go.AddComponent<ExplosiveBarrel>();
+            var b = Instantiate(Art.Assets.explosiveBarrel, parent);
+            b.name = "ExplosiveBarrel";
+            b.transform.position = pos;
             b.hp = hp;
             b.speed = runSpeed;
             b.squad = squad;
             b.halfWidth = 0.45f;
             b.depth = 0.35f;
             b.hitHeight = 0.5f;
-            Art.Box("Barrel", go.transform, new Vector3(0f, 0.5f, 0f), new Vector3(0.7f, 0.5f, 0.7f), Art.Lit(Red), Prims.Cylinder);
-            Art.Box("Band", go.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.72f, 0.08f, 0.72f), Art.Glow(Band), Prims.Cylinder, false);
-            var label = Art.Text("Warn", go.transform, new Vector3(0f, 1.35f, 0f), "!", 0.5f, Band);
-            label.gameObject.AddComponent<Billboard>();
+            b.airHeight = 0f;
             return b;
         }
 

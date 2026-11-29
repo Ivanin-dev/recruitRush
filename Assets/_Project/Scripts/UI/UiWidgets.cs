@@ -262,7 +262,7 @@ namespace RecruitRush
             var cc = root.gameObject.AddComponent<CoinCounter>();
             cc.visual = UiKit.Stretch(root, "Visual");
             var block = UiKit.Lipped(cc.visual, "Pill", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, th.coinPill,
-                th.slateFace, th.slateLip, 4f, th.coinPill.y * 0.5f, true, 0f);
+                th.slateFace, th.slateLip, 8f, th.coinPill.y * 0.5f, false); // chunky lip like the pause button, no soft shadow (read as a grey slab on the light road)
             float iconSize = th.coinPill.y * th.coinIconScale;
             float pad = (th.coinPill.y - iconSize) * 0.5f + 4f;
             var text = UiKit.Label(block.face, "Value", "0", th.hudNumber, th.goldText, TextAlignmentOptions.MidlineRight);

@@ -65,8 +65,8 @@ namespace RecruitRush
             for (int i = 0; i < n && Alive; i++)
             {
                 float x = i == 0 ? sx + Random.Range(-0.5f, 0.5f) : sx + (i % 2 == 1 ? -1f : 1f) * Random.Range(2.6f, 4f);
-                ArtilleryStrike.SpawnShell(transform.parent, transform.position + new Vector3(i % 2 == 0 ? 1.2f : -1.2f, GiantHeight, 0f), x, squad,
-                    1.8f, 1.35f, killsPerHit, new Color(1f, 0.5f, 0.15f), Vector3.one * 0.7f, Art.Lit(new Color(0.5f, 0.46f, 0.42f)));
+                ArtilleryStrike.SpawnShell(Art.Assets.strikeBoulder, transform.parent,
+                    transform.position + new Vector3(i % 2 == 0 ? 1.2f : -1.2f, GiantHeight, 0f), x, squad, 1.8f, 1.35f, killsPerHit);
                 Sfx.Boom(0.5f);
                 yield return new WaitForSeconds(0.3f);
             }

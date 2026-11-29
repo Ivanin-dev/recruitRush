@@ -190,7 +190,11 @@ namespace RecruitRush
             else
             {
                 var tm = Art.Text("Fx", transform, Vector3.zero, "", 1f, Color.white);
-                var m = UiKit.TextMaterial;
+                // The UI materials carry the display font's atlas, so the text must use that same font: Art.Text set
+                // the project font, whose glyph UVs then sampled the wrong atlas (cut or foreign letters, e.g. "/P").
+                var f = UiKit.Font;
+                if (f) tm.font = f;
+                var m = UiKit.WorldTextMaterial; // world-space outline/shadow tuned for meters, not the UI's pixel scale
                 if (m) tm.fontSharedMaterial = m;
                 tm.gameObject.AddComponent<Billboard>();
                 it = new Item { tm = tm, tr = tm.transform };

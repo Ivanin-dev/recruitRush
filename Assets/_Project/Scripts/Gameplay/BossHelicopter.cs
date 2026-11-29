@@ -122,8 +122,7 @@ namespace RecruitRush
                 Vector3 from = muzzle.position + new Vector3(i % 2 == 0 ? 0.9f : -0.9f, 0.2f, 0f);
                 Fx.Muzzle(from, Tracer);
                 Sfx.Boom(0.35f);
-                ArtilleryStrike.SpawnShell(transform.parent, from, x, squad, 1.8f, 1.2f, killsPerHit, Danger,
-                    new Vector3(0.18f, 0.18f, 0.5f), Art.Glow(new Color(1f, 0.55f, 0.2f)));
+                ArtilleryStrike.SpawnShell(Art.Assets.strikeRocket, transform.parent, from, x, squad, 1.8f, 1.2f, killsPerHit);
                 yield return new WaitForSeconds(0.18f);
             }
             // Every other salvo, ground troops come in with it so standing still is never safe.
@@ -135,7 +134,7 @@ namespace RecruitRush
         {
             rampTimer -= dt;
             if (rampTimer > 0f) return;
-            rampTimer = Enraged ? 3.6f : 4.6f;
+            rampTimer = Enraged ? 3f : 3.8f;
             float lim = WorldBuilder.HalfWidth - 2.2f;
             float x = Mathf.Clamp(squad.transform.position.x + Random.Range(-3.5f, 3.5f), -lim, lim);
             JumpRamp.Spawn(transform.parent, x, squad.transform.position.z + 26f, squad);
