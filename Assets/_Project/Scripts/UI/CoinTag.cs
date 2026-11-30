@@ -5,15 +5,11 @@ using UnityEngine.UI;
 
 namespace RecruitRush
 {
-    /// <summary>
-    /// Coin icon + value laid out as one centered group. Built by <see cref="UiKit.MakeCoinTag"/> so every coin on
-    /// screen has the same icon, proportion and gap.
-    /// </summary>
+    /// <summary>Coin icon + value laid out as one centered group, with the same gap on every screen.</summary>
     public class CoinTag : MonoBehaviour
     {
         public Image icon;
         public TextMeshProUGUI text;
-        public float iconSize;
         /// <summary>0 = centered group; 1 = right-aligned against the parent's right padding (HUD counter).</summary>
         public float align;
         public float padding;
@@ -25,7 +21,7 @@ namespace RecruitRush
             icon.gameObject.SetActive(showIcon);
             float tw = text.GetPreferredValues(value).x;
             float gap = showIcon ? th.iconGap : 0f;
-            float iw = showIcon ? iconSize : 0f;
+            float iw = showIcon ? icon.rectTransform.rect.width : 0f;
             float total = iw + gap + tw;
             var parent = (RectTransform)transform;
             float left = align > 0.5f ? parent.rect.width * 0.5f - padding - total : -total * 0.5f;

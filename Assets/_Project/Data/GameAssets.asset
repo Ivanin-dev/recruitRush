@@ -57,8 +57,9 @@ MonoBehaviour:
   bossHelicopter: {fileID: 7783985592020949406, guid: 17f49ace1299f014a87176dc566403d0, type: 3}
   strafeMark: {fileID: 6916770454381834577, guid: 2fa803447fb9f3b408199eb6d66b0373, type: 3}
   hud: {fileID: 2626685418522830843, guid: 9437e87f9b4a56c4c919f84977bc8bcb, type: 3}
-  playerSoldier: {fileID: 132888, guid: aa05473e4d04e834eb7a29b53251c8cf, type: 3}
-  enemySoldier: {fileID: 100632, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
-  heavySoldier: {fileID: 187294, guid: c119a327e0fdf4f4890b2d98da9e2914, type: 3}
-  soldierAnimator: {fileID: 9100000, guid: 983c1d35f45312140829c2ceb27196c6, type: 2}
+  pause: {fileID: 85906501557845224, guid: 61e35a60951c2144fa39a4a641c2c9dd, type: 3}
+  result: {fileID: 5923192108056618927, guid: 213a5c52837e1a54e85cf0f761061584, type: 3}
+  lobby: {fileID: 7427261003031361035, guid: 50a84c8228ebca14c8a82b9efd85c9a0, type: 3}
+  squadBadge: {fileID: 8404194521684264907, guid: a79c86d70d26f734c9f44b23ab3f885c, type: 3}
+  worldText: {fileID: 5359504028432408893, guid: d9e38b57ce4932a499d22adb4c21549f, type: 3}
   shooterAnimator: {fileID: 9100000, guid: ea8fd072e7d10ab4aae165ecb726d798, type: 2}

@@ -38,12 +38,6 @@ namespace RecruitRush
             return f;
         }
 
-        public void SetBase(Color c)
-        {
-            baseColor = c;
-            if (t >= 1f) target.color = c;
-        }
-
         public void Flash(Color c, float seconds = -1f)
         {
             flash = c;
@@ -149,34 +143,6 @@ namespace RecruitRush
             float k = Ease.InOutQuad(t / th.shineDuration);
             float half = w * 0.5f + band.sizeDelta.x;
             band.anchoredPosition = new Vector2(Mathf.Lerp(-half, half, k), 0f);
-        }
-    }
-
-    /// <summary>Breathing soft glow behind a card ("you can afford this").</summary>
-    public class GlowPulse : MonoBehaviour
-    {
-        public Image glow;
-        float phase;
-
-        void OnEnable()
-        {
-            phase = Random.value * Mathf.PI;
-            if (glow) glow.enabled = true;
-        }
-
-        void OnDisable()
-        {
-            if (glow) glow.enabled = false;
-        }
-
-        void Update()
-        {
-            var th = UiTheme.Current;
-            phase += Time.unscaledDeltaTime * th.glowPulseSpeed;
-            float k = (Mathf.Sin(phase) + 1f) * 0.5f;
-            var c = th.affordGlow;
-            c.a = Mathf.Lerp(th.glowMin, th.glowMax, k);
-            glow.color = c;
         }
     }
 }

@@ -15,28 +15,91 @@ namespace RecruitRush
     /// Layout: [gear] ............ [coins] / level road / (squad) / hand hint / PLAY / dock of three upgrade tiles.
     /// Soft indigo gradients at the top and bottom keep text readable without panels. Enters with a short stagger,
     /// leaves in sync with the camera glide on PLAY.
+    /// Layout and look live in Prefabs/UI/Lobby.prefab (referenced by GameAssets); colours come from UiTheme.
     /// </summary>
-    public class LobbyView : MonoBehaviour
+    public class LobbyView : MonoBehaviour, IScreenPrefab
     {
         static readonly MetaUpgrade[] Order = { MetaUpgrade.Squad, MetaUpgrade.Damage, MetaUpgrade.FireRate };
 
-        struct Anim
+        /// <summary>A block of the screen that slides in on show and out when PLAY is pressed.</summary>
+        [Serializable]
+        public struct Slide
         {
             public RectTransform rect;
             public CanvasGroup group;
-            public Vector2 rest, enterFrom, exitTo;
+            [Tooltip("Offset it slides in from.")]
+            public Vector2 enterFrom;
+            [Tooltip("Offset it leaves to.")]
+            public Vector2 exitTo;
             public float delay;
         }
 
-        const float EnterDuration = 0.42f, ExitDuration = 0.3f;
+        /// <summary>The level road: templates saved in the prefab, cloned for the five levels around the current one.</summary>
+        [Serializable]
+        public struct LevelRoad
+        {
+            public RectTransform root;
+            [Header("Templates (they preview the road in the editor and are hidden in the game)")]
+            public RectTransform segmentDone;
+            public RectTransform segmentOpen, glow, chest;
+            [Tooltip("Only the look: they are placed by the heights below, not by their own position.")]
+            public RectTransform newTag, skull;
+            public LevelNode current, done, next, elite;
+            [Header("Spacing (canvas units)")]
+            [Tooltip("Distance between two levels; the length of a connector is set on the segment templates. " +
+                     "A node's height comes from its template.")]
+            public float spacing;
+            [Tooltip("Height of the markers over an upcoming level.")]
+            public float badgeY;
+            [Tooltip("Height of the markers over the current level.")]
+            public float currentBadgeY;
+            [Tooltip("Lift of the NEW label and of the skull from that height.")]
+            public float newTagLift, skullLift;
+            [Tooltip("Extra height of the skull when NEW sits under it.")]
+            public float badgeStack;
 
-        CanvasGroup group;
-        RectTransform road, playRoot, hand;
-        TextMeshProUGUI playSub, chestText;
-        TactileButton play;
-        IdleHop playHop;
-        readonly UpgradeTile[] tiles = new UpgradeTile[3];
-        readonly List<Anim> anims = new();
+            public bool IsWired => root && segmentDone && segmentOpen && glow && chest && newTag && skull && current &&
+                                   current.number && current.gift && done && done.number && next && next.number && elite &&
+                                   elite.number;
+        }
+
+        [SerializeField] CanvasGroup group;
+        [Tooltip("The gear in the top-left corner.")]
+        [SerializeField] Button settings;
+
+        [Header("Level road")]
+        [SerializeField] LevelRoad road;
+        [SerializeField] TextMeshProUGUI chestText;
+
+        [Header("Play")]
+        [SerializeField] TactileButton play;
+        [Tooltip("The level line under PLAY. Auto-size is set by the script: off without a scenario tag, " +
+                 "down to half of this font size with one.")]
+        [SerializeField] TextMeshProUGUI playSub;
+        [SerializeField] IdleHop playHop;
+
+        [Header("Drag hint (first levels)")]
+        [SerializeField] RectTransform hand;
+        [Tooltip("Distance to each side.")]
+        [SerializeField] float handRange = 90f;
+        [SerializeField] float handSpeed = 2.4f;
+        [Tooltip("Degrees at the ends of the swing.")]
+        [SerializeField] float handTilt = 8f;
+
+        [Header("Upgrade dock")]
+        [Tooltip("Squad, damage, fire rate.")]
+        [SerializeField] UpgradeTile[] tiles;
+
+        [Header("Enter / exit")]
+        [SerializeField] float enterDuration = 0.42f;
+        [SerializeField] float exitDuration = 0.3f;
+        [SerializeField] Slide[] slides;
+
+        readonly List<GameObject> spawned = new();
+        Vector2[] slideRest;
+        Vector2 handRest;
+        Quaternion handRestRotation;
+        float playSubSize;
         CoinCounter coins;
         CoinFlight flight;
         Func<MetaUpgrade, bool> onBuy;
@@ -45,141 +108,89 @@ namespace RecruitRush
         float animT, handT;
         int level;
 
+        public bool IsWired
+        {
+            get
+            {
+                if (!(group && settings && road.IsWired && chestText && play && play.IsWired && playSub && playHop && hand &&
+                      tiles != null && tiles.Length == Order.Length && slides != null)) return false;
+                foreach (var tile in tiles)
+                    if (!tile || !tile.IsWired) return false;
+                foreach (var s in slides)
+                    if (!s.rect || !s.group) return false;
+                return true;
+            }
+        }
+
         public bool Visible => gameObject.activeSelf && !hiding;
 
         public static LobbyView Create(RectTransform safe, RectTransform root, CoinCounter coins, Action onPlay,
             Func<MetaUpgrade, bool> onBuy, Action onSettings)
         {
-            var r = UiKit.Stretch(safe, "Lobby");
-            var v = r.gameObject.AddComponent<LobbyView>();
+            var v = Instantiate(Art.Assets.lobby, safe);
+            v.name = "Lobby";
             v.onPlay = onPlay;
             v.onBuy = onBuy;
             v.onSettings = onSettings;
             v.coins = coins;
             v.flight = CoinFlight.Create(root);
-            v.Build(r);
+            v.Bind();
             return v;
         }
 
-        void Build(RectTransform r)
+        void Bind()
         {
-            var th = UiTheme.Current;
-            group = r.gameObject.AddComponent<CanvasGroup>();
-
-            Scrims(r);
-
-            // ---- Top bar: round translucent gear on the left (coins live in the HUD on the right).
-            float m = th.safeMargin;
-            var gear = UiKit.Rect(r, "Settings", new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(m + 48f, th.topBarOffset.y - 46f),
-                new Vector2(96f, 96f));
-            var gearBg = gear.gameObject.AddComponent<Image>();
-            gearBg.sprite = UiKit.Circle;
-            gearBg.color = new Color(th.slateLip.r, th.slateLip.g, th.slateLip.b, 0.55f);
-            UiKit.Icon(gear, Icon.Gear, new Vector2(0.5f, 0.5f), Vector2.zero, 60f);
-            var gearButton = gear.gameObject.AddComponent<Button>();
-            gearButton.transition = Selectable.Transition.None;
-            gearButton.targetGraphic = gearBg;
-            gearButton.onClick.AddListener(() => onSettings?.Invoke());
-            gear.gameObject.AddComponent<PressFeedback>();
-            AddAnim(gear, new Vector2(0f, 160f), new Vector2(0f, 200f), 0f);
-
-            // ---- Level road (rebuilt in Show) + chest caption.
-            road = UiKit.Rect(r, "Road", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, th.lobbyRoadY), new Vector2(820f, 110f));
-            AddAnim(road, new Vector2(0f, 120f), new Vector2(0f, 300f), 0.05f);
-            var chest = UiKit.Rect(r, "Chest", new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, th.lobbyRoadY - 96f), new Vector2(600f, 48f));
-            chestText = UiKit.Label(chest, "Text", "", th.typeS, th.goldText);
-            AddAnim(chest, new Vector2(0f, 120f), new Vector2(0f, 300f), 0.1f);
-
-            // ---- PLAY: the one hero control, in the thumb zone.
-            playRoot = UiKit.Rect(r, "PlayRoot", new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, th.lobbyPlayY), th.lobbyPlay);
-            play = TactileButton.Create(playRoot, "Play", new Vector2(0.5f, 0.5f), Vector2.zero, th.lobbyPlay, th.green, th.greenDark,
-                "PLAY", th.typeXL, () => onPlay?.Invoke(), 22f);
-            play.label.rectTransform.offsetMin = new Vector2(0f, 30f);
-            playSub = UiKit.Label(play.content, "Level", "LEVEL 1", th.typeS, new Color(1f, 1f, 1f, 0.9f));
-            playSub.rectTransform.anchorMax = new Vector2(1f, 0f);
-            playSub.rectTransform.pivot = new Vector2(0.5f, 0f);
-            playSub.rectTransform.offsetMin = new Vector2(0f, 18f);
-            playSub.rectTransform.offsetMax = new Vector2(0f, 58f);
-            playHop = play.body.gameObject.AddComponent<IdleHop>();
-            playHop.period = 4.5f;
-            playHop.height = 14f;
-            AddAnim(playRoot, new Vector2(0f, -260f), new Vector2(0f, -900f), 0.12f);
-
-            // ---- Drag hint: a hand sliding left-right above PLAY (first levels only).
-            hand = UiKit.Icon(r, Icon.Hand, new Vector2(0.5f, 0f), new Vector2(0f, th.lobbyPlayY + th.lobbyPlay.y * 0.5f + 96f), 116f).rectTransform;
-
-            // ---- Dock: three upgrade tiles along the bottom edge.
-            var size = th.lobbyTile;
-            float step = size.x + th.gap;
-            var defs = new (Icon icon, string name)[] { (Icon.Soldier, "SQUAD"), (Icon.Damage, "DAMAGE"), (Icon.Rate, "FIRE RATE") };
-            for (int i = 0; i < 3; i++)
+            Themes.Apply(transform);
+            settings.onClick.AddListener(() => onSettings?.Invoke());
+            play.OnClick(() => onPlay?.Invoke());
+            for (int i = 0; i < tiles.Length; i++)
             {
                 int idx = i;
-                var slot = UiKit.Rect(r, "Tile" + i, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - 1) * step, th.lobbyDockY), size);
-                tiles[i] = UpgradeTile.Create(slot, size, defs[i].icon, defs[i].name, () => Buy(idx));
-                AddAnim(slot, new Vector2(0f, -320f), new Vector2(0f, -600f), 0.18f + i * 0.06f);
+                tiles[i].OnClick(() => Buy(idx));
             }
+
+            slideRest = new Vector2[slides.Length];
+            for (int i = 0; i < slides.Length; i++) slideRest[i] = slides[i].rect.anchoredPosition;
+            handRest = hand.anchoredPosition;
+            handRestRotation = hand.localRotation;
+            playSubSize = playSub.fontSize;
+
+            var templates = new Component[]
+            {
+                road.segmentDone, road.segmentOpen, road.glow, road.chest, road.newTag, road.skull,
+                road.current, road.done, road.next, road.elite
+            };
+            foreach (var template in templates) template.gameObject.SetActive(false);
             gameObject.SetActive(false);
-        }
-
-        /// <summary>Soft indigo gradients behind the top and bottom UI (full-bleed, past the safe area).</summary>
-        static void Scrims(RectTransform r)
-        {
-            var th = UiTheme.Current;
-            Color c = th.slateLip;
-
-            var bottom = UiKit.Stretch(r, "ScrimBottom");
-            bottom.anchorMin = new Vector2(-0.5f, 0f);
-            bottom.anchorMax = new Vector2(1.5f, 0.5f);
-            bottom.offsetMin = new Vector2(0f, -300f);
-            bottom.offsetMax = Vector2.zero;
-            var bi = bottom.gameObject.AddComponent<Image>();
-            bi.color = c;
-            bi.raycastTarget = false;
-            var bg = bi.gameObject.AddComponent<UiGradient>();
-            bg.topLighten = bg.bottomDarken = 0f;
-            bg.alphaTop = 0f;
-            bg.alphaBottom = 0.92f;
-
-            var top = UiKit.Stretch(r, "ScrimTop");
-            top.anchorMin = new Vector2(-0.5f, 0.8f);
-            top.anchorMax = new Vector2(1.5f, 1f);
-            top.offsetMin = Vector2.zero;
-            top.offsetMax = new Vector2(0f, 300f);
-            var ti = top.gameObject.AddComponent<Image>();
-            ti.color = c;
-            ti.raycastTarget = false;
-            var tg = ti.gameObject.AddComponent<UiGradient>();
-            tg.topLighten = tg.bottomDarken = 0f;
-            tg.alphaTop = 0.7f;
-            tg.alphaBottom = 0f;
-        }
-
-        void AddAnim(RectTransform rect, Vector2 enterFrom, Vector2 exitTo, float delay)
-        {
-            var g = rect.GetComponent<CanvasGroup>();
-            if (!g) g = rect.gameObject.AddComponent<CanvasGroup>();
-            anims.Add(new Anim { rect = rect, group = g, rest = rect.anchoredPosition, enterFrom = enterFrom, exitTo = exitTo, delay = delay });
         }
 
         // ---------------- Level road ----------------
 
+        /// <summary>A copy of a road template at <paramref name="x"/>, keeping the template's name, and its height unless given.</summary>
+        T Spawn<T>(T template, float x, float? y = null) where T : Component
+        {
+            var copy = Instantiate(template, road.root);
+            copy.name = template.name;
+            var r = (RectTransform)copy.transform;
+            r.anchoredPosition = new Vector2(x, y ?? r.anchoredPosition.y);
+            copy.gameObject.SetActive(true);
+            spawned.Add(copy.gameObject);
+            return copy;
+        }
+
         void BuildRoad()
         {
-            var th = UiTheme.Current;
-            for (int i = road.childCount - 1; i >= 0; i--) Destroy(road.GetChild(i).gameObject);
+            foreach (var old in spawned) Destroy(old);
+            spawned.Clear();
 
             int first = Mathf.Max(1, level - 1);
             const int nodes = 5;
-            const float spacing = 170f;
+            float spacing = road.spacing;
             // Connectors first (behind the nodes).
             for (int i = 0; i < nodes - 1; i++)
             {
-                int a = first + i;
-                bool done = a + 1 <= level;
-                var seg = UiKit.Rect(road, "Seg", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2((i - 2) * spacing + spacing * 0.5f, 0f), new Vector2(spacing - 40f, 12f));
-                UiKit.Img(seg, done ? th.green : new Color(th.slateFace.r, th.slateFace.g, th.slateFace.b, 0.85f), UiKit.Rounded, 6f);
+                bool done = first + i + 1 <= level;
+                Spawn(done ? road.segmentDone : road.segmentOpen, (i - 2) * spacing + spacing * 0.5f);
             }
             for (int i = 0; i < nodes; i++)
             {
@@ -189,31 +200,20 @@ namespace RecruitRush
                 bool chest = MetaProgress.ChestAt(n) && n >= level;
                 if (current)
                 {
-                    var glow = UiKit.Centered(road, "Glow", new Vector2(x, 0f), new Vector2(96f, 96f));
-                    UiKit.SoftShape(glow, "Soft", new Color(th.blue.r, th.blue.g, th.blue.b, 0.5f), 34f, 48f, Vector2.zero);
-                    var node = UiKit.Lipped(road, "Current", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 4f),
-                        new Vector2(96f, 96f), th.blue, th.blueDark, 8f, 48f, false);
-                    var t = UiKit.Label(node.face, "N", n.ToString(), th.typeL - 8f, th.textMain);
-                    UiKit.InkLabel(t, th.blueDark);
-                    if (chest) UiKit.Icon(node.root, Icon.Gift, new Vector2(1f, 1f), new Vector2(-6f, -6f), 46f);
-                    Pop.Play(node.root, 0.6f);
+                    Spawn(road.glow, x);
+                    var node = Spawn(road.current, x);
+                    node.number.text = n.ToString();
+                    node.gift.SetActive(chest);
+                    Pop.Play(node.transform, 0.6f);
                 }
-                else if (chest)
-                {
-                    var holder = UiKit.Centered(road, "Chest", new Vector2(x, 2f), new Vector2(72f, 72f));
-                    UiKit.Img(holder, new Color(th.slateLip.r, th.slateLip.g, th.slateLip.b, 0.8f), UiKit.Circle);
-                    UiKit.Icon(holder, Icon.Gift, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), 60f);
-                }
+                else if (chest) Spawn(road.chest, x);
                 else
                 {
                     bool elite = !done && n >= 5 && n % 5 == 0;
-                    Color face = done ? th.green : elite ? th.red : th.slateFace, lip = done ? th.greenDark : elite ? th.redDark : th.slateLip;
-                    var node = UiKit.Lipped(road, done ? "Done" : "Next", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 3f),
-                        new Vector2(60f, 60f), face, lip, 5f, 30f, false, done ? -1f : 0f);
-                    var t = UiKit.Label(node.face, "N", n.ToString(), th.typeS, done || elite ? th.textMain : th.textMuted);
-                    if (done || elite) UiKit.InkLabel(t, lip);
+                    var node = Spawn(done ? road.done : elite ? road.elite : road.next, x);
+                    node.number.text = n.ToString();
                 }
-                if (!done) RoadBadges(n, x, current ? 62f : 46f);
+                if (!done) RoadBadges(n, x, current ? road.currentBadgeY : road.badgeY);
             }
 
             int d = (MetaProgress.RewardEvery - level % MetaProgress.RewardEvery) % MetaProgress.RewardEvery;
@@ -223,17 +223,12 @@ namespace RecruitRush
         /// <summary>Upcoming-level markers on the road: a gold NEW over unlock levels, a skull over elite ones.</summary>
         void RoadBadges(int n, float x, float y)
         {
-            var th = UiTheme.Current;
             if (Unlocks.NewAt(n) != null)
             {
-                var tag = UiKit.Label(road, "New", "NEW", th.typeS - 6f, th.goldText);
-                tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                tag.rectTransform.sizeDelta = new Vector2(120f, 40f);
-                tag.rectTransform.anchoredPosition = new Vector2(x, y + 4f);
-                UiKit.InkLabel(tag, th.goldDark);
-                y += 38f;
+                Spawn(road.newTag, x, y + road.newTagLift);
+                y += road.badgeStack;
             }
-            if (n >= 5 && n % 5 == 0) UiKit.Icon(road, Icon.Skull, new Vector2(0.5f, 0.5f), new Vector2(x, y + 14f), 40f);
+            if (n >= 5 && n % 5 == 0) Spawn(road.skull, x, y + road.skullLift);
         }
 
         // ---------------- Show / hide ----------------
@@ -247,11 +242,13 @@ namespace RecruitRush
             group.blocksRaycasts = true;
             // Long scenario captions stay on one line: TMP auto-size shrinks them inside the PLAY button.
             playSub.text = string.IsNullOrEmpty(tag) ? "LEVEL " + level : "LEVEL " + level + "  " + tag;
-            playSub.enableAutoSizing = !string.IsNullOrEmpty(tag);
-            if (playSub.enableAutoSizing)
+            playSub.enableAutoSizing = false;
+            playSub.fontSize = playSubSize; // auto-size leaves the shrunk size behind
+            if (!string.IsNullOrEmpty(tag))
             {
-                playSub.fontSizeMax = playSub.fontSize;
-                playSub.fontSizeMin = playSub.fontSize * 0.5f;
+                playSub.fontSizeMax = playSubSize;
+                playSub.fontSizeMin = playSubSize * 0.5f;
+                playSub.enableAutoSizing = true;
             }
             hand.gameObject.SetActive(level <= 2);
             BuildRoad();
@@ -262,14 +259,14 @@ namespace RecruitRush
 
             entering = true;
             animT = 0f;
-            foreach (var a in anims)
+            for (int i = 0; i < slides.Length; i++)
             {
-                a.rect.anchoredPosition = a.rest + a.enterFrom;
-                a.group.alpha = 0f;
+                slides[i].rect.anchoredPosition = slideRest[i] + slides[i].enterFrom;
+                slides[i].group.alpha = 0f;
             }
         }
 
-        /// <summary>Leaves in <see cref="ExitDuration"/>, started together with the camera glide so both land at once.</summary>
+        /// <summary>Leaves in <see cref="exitDuration"/>, started together with the camera glide so both land at once.</summary>
         public void Hide()
         {
             if (!gameObject.activeSelf) return;
@@ -314,34 +311,37 @@ namespace RecruitRush
             if (hand.gameObject.activeSelf && !hiding)
             {
                 handT += dt;
-                hand.anchoredPosition = new Vector2(Mathf.Sin(handT * 2.4f) * 90f, hand.anchoredPosition.y);
-                hand.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(handT * 2.4f) * -8f);
+                float swing = Mathf.Sin(handT * handSpeed);
+                hand.anchoredPosition = handRest + new Vector2(swing * handRange, 0f);
+                hand.localRotation = handRestRotation * Quaternion.Euler(0f, 0f, swing * -handTilt);
             }
 
             if (entering)
             {
                 animT += dt;
                 bool done = true;
-                foreach (var a in anims)
+                for (int i = 0; i < slides.Length; i++)
                 {
-                    float k = Mathf.Clamp01((animT - a.delay) / EnterDuration);
+                    var s = slides[i];
+                    float k = Mathf.Clamp01((animT - s.delay) / enterDuration);
                     if (k < 1f) done = false;
-                    a.rect.anchoredPosition = Vector2.LerpUnclamped(a.rest + a.enterFrom, a.rest, Ease.OutBack(k, 1.3f));
-                    a.group.alpha = Mathf.Clamp01(k * 2f);
+                    s.rect.anchoredPosition = Vector2.LerpUnclamped(slideRest[i] + s.enterFrom, slideRest[i], Ease.OutBack(k, 1.3f));
+                    s.group.alpha = Mathf.Clamp01(k * 2f);
                 }
                 if (done) entering = false;
             }
             else if (hiding)
             {
                 animT += dt;
-                float k = Mathf.Clamp01(animT / ExitDuration);
+                float k = Mathf.Clamp01(animT / exitDuration);
                 float e = k * k; // ease-in: things leave fast at the end, like being pushed off by the camera move
-                foreach (var a in anims) a.rect.anchoredPosition = Vector2.Lerp(a.rest, a.rest + a.exitTo, e);
+                for (int i = 0; i < slides.Length; i++)
+                    slides[i].rect.anchoredPosition = Vector2.Lerp(slideRest[i], slideRest[i] + slides[i].exitTo, e);
                 group.alpha = 1f - Ease.InOutQuad(k);
                 if (k >= 1f)
                 {
                     hiding = false;
-                    foreach (var a in anims) a.rect.anchoredPosition = a.rest;
+                    for (int i = 0; i < slides.Length; i++) slides[i].rect.anchoredPosition = slideRest[i];
                     gameObject.SetActive(false);
                 }
             }

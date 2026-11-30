@@ -12,7 +12,7 @@ namespace RecruitRush
     /// plus a short solid banner for wave/boss announcements.
     /// Layout and look live in Prefabs/UI/Hud.prefab (referenced by GameAssets); colours come from UiTheme.
     /// </summary>
-    public class HudView : MonoBehaviour, IPrefabParts
+    public class HudView : MonoBehaviour, IScreenPrefab
     {
         static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
         [Header("Prefab parts (Combat and Coins move under the safe area, Banner under the canvas)")]

@@ -22,10 +22,12 @@ namespace RecruitRush
         float scale = 1f, drop;
         Vector2 faceRestMin, faceRestMax;
         Selectable selectable;
+        Vector3 restScale = Vector3.one;
 
         void Awake()
         {
             selectable = GetComponent<Selectable>();
+            restScale = transform.localScale;
             if (face)
             {
                 faceRestMin = face.offsetMin;
@@ -95,7 +97,7 @@ namespace RecruitRush
         {
             scale = s;
             drop = d;
-            transform.localScale = new Vector3(s, s, 1f);
+            transform.localScale = Vector3.Scale(restScale, new Vector3(s, s, 1f));
             if (face)
             {
                 face.offsetMin = faceRestMin - new Vector2(0f, d);

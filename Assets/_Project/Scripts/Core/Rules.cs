@@ -20,11 +20,6 @@ namespace RecruitRush
             new(0.13f, 0.45f, 0.2f), new(0.12f, 0.45f, 0.26f), new(0.12f, 0.43f, 0.3f), new(0.12f, 0.64f, 0.1f)
         };
 
-        public static readonly Color[] GunColor =
-        {
-            new(0.15f, 0.15f, 0.15f), new(0.1f, 0.1f, 0.09f), new(0.22f, 0.22f, 0.2f), new(0.3f, 0.36f, 0.22f)
-        };
-
         public static readonly Color[] TracerColor =
         {
             new(1f, 0.92f, 0.55f), new(1f, 0.82f, 0.3f), new(1f, 0.6f, 0.2f), new(1f, 0.4f, 0.15f)

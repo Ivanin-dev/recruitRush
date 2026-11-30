@@ -6,7 +6,8 @@ namespace RecruitRush
     public enum EnemyKind { Grunt, Runner, Heavy, Rifleman, Kamikaze, Shield, Grenadier }
 
     /// <summary>
-    /// One legend for every special enemy, so a busy wave still reads at a glance:
+    /// One legend for every special enemy, so a busy wave still reads at a glance (the markers are set in the prefabs;
+    /// the code only needs the colours of its sparks):
     ///   yellow marker  = attacks from range (rifleman: ball, grenadier: diamond)
     ///   orange, blinks = explodes (bomber vest + beacon)
     ///   steel blue     = armor (heavy's HP number, shield bar, armor sparks)
@@ -14,11 +15,8 @@ namespace RecruitRush
     /// </summary>
     public static class Threat
     {
-        public static readonly Color Ranged = new(1f, 0.85f, 0.2f);
-        public static readonly Color Explosive = new(1f, 0.42f, 0.08f);
         public static readonly Color Armor = new(0.62f, 0.8f, 1f);
         public static readonly Color Vehicle = new(0.95f, 0.22f, 0.16f);
-        public static readonly Color Danger = new(1f, 0.16f, 0.12f);
     }
 
     /// <summary>

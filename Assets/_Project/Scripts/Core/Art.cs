@@ -30,7 +30,6 @@ namespace RecruitRush
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
         static readonly Dictionary<long, Material> Cache = new();
         static GameAssets assets;
-        static Font font;
 
         public static void Init(GameAssets a)
         {
@@ -40,13 +39,8 @@ namespace RecruitRush
 
         public static GameAssets Assets => assets;
 
-        public static Font Font => font ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
-
         public static Material Lit(Color c) => Get(c, 0);
         public static Material Glow(Color c) => Get(c, 1);
-
-        /// <summary>Glow with a chosen HDR strength (1 = just at the bloom threshold, 3 = <see cref="Glow"/>).</summary>
-        public static Material Emissive(Color c, float intensity) => Get(c, 2 + Mathf.Clamp(Mathf.RoundToInt(intensity * 10f), 0, 90));
 
         /// <summary>Unlit alpha-blended tint (gate panels). Uses the transparent particle template so its variant ships.</summary>
         public static Material Translucent(Color c) => Get(c, TranslucentKind);
@@ -74,7 +68,6 @@ namespace RecruitRush
             m.enableInstancing = true;
             m.SetColor(BaseColorId, c);
             if (kind == 1) m.SetColor(EmissionId, c * 3f);
-            else if (kind >= 2) m.SetColor(EmissionId, c * ((kind - 2) / 10f));
             Cache[key] = m;
             return m;
         }
@@ -91,74 +84,6 @@ namespace RecruitRush
             r.sharedMaterial = mat;
             r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return go;
-        }
-
-        /// <summary>
-        /// Keeps a world text inside <paramref name="maxWidth"/> meters: the box gets that width and TMP auto-size
-        /// shrinks the font (down to 40%) instead of letting long values spill out of their gate / crate / plate.
-        /// </summary>
-        public static TMPro.TextMeshPro Fit(TMPro.TextMeshPro tm, float maxWidth)
-        {
-            float size = tm.fontSize;
-            tm.rectTransform.sizeDelta = new Vector2(maxWidth, tm.rectTransform.sizeDelta.y);
-            tm.enableAutoSizing = true;
-            tm.fontSizeMax = size;
-            tm.fontSizeMin = size * 0.4f;
-            return tm;
-        }
-
-        /// <summary>A rounded "pill" plate in the UI's chunky style: face + a darker lip peeking out below.</summary>
-        public class Pill
-        {
-            public Transform root;
-            public MeshRenderer[] face, lip;
-
-            public void SetColors(Color f, Color l)
-            {
-                foreach (var r in face) r.sharedMaterial = Lit(f);
-                foreach (var r in lip) r.sharedMaterial = Lit(l);
-            }
-        }
-
-        /// <summary>Pill plate facing -Z of its parent (put text a little in front of it, at z = -0.03).</summary>
-        public static Pill MakePill(string name, Transform parent, Vector3 localPos, float width, float height, Color face, Color lip, float depth = 0.04f)
-        {
-            var root = new GameObject(name).transform;
-            root.SetParent(parent, false);
-            root.localPosition = localPos;
-            var pill = new Pill { root = root };
-            float mid = Mathf.Max(0f, width - height), lipDrop = height * 0.12f;
-            MeshRenderer[] Layer(Color c, float y, float z)
-            {
-                var parts = new MeshRenderer[3];
-                parts[0] = Box("Mid", root, new Vector3(0f, y, z), new Vector3(mid, height, depth), Lit(c), null, false).GetComponent<MeshRenderer>();
-                for (int s = 0; s < 2; s++)
-                {
-                    var cap = Box("Cap", root, new Vector3((s == 0 ? -0.5f : 0.5f) * mid, y, z), new Vector3(height, depth * 0.5f, height), Lit(c), Prims.Cylinder, false);
-                    cap.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    parts[s + 1] = cap.GetComponent<MeshRenderer>();
-                }
-                return parts;
-            }
-            pill.lip = Layer(lip, -lipDrop, 0.015f);
-            pill.face = Layer(face, 0f, 0f);
-            return pill;
-        }
-
-        /// <summary>
-        /// A floating label on a dark rounded-ish plate (camera-facing): readable over the light road, sized to the
-        /// text and capped at <paramref name="maxWidth"/>. Returns the text so callers can update it.
-        /// </summary>
-        public static TMPro.TextMeshPro Tag(string name, Transform parent, Vector3 localPos, string text, float height, Color color, float maxWidth)
-        {
-            var root = new GameObject(name).transform;
-            root.SetParent(parent, false);
-            root.localPosition = localPos;
-            root.gameObject.AddComponent<Billboard>();
-            var tm = Fit(Text("Text", root, new Vector3(0f, 0f, -0.03f), text, height, color), maxWidth - height * 0.6f);
-            float w = Mathf.Min(maxWidth, tm.GetPreferredValues(text, 100f, 10f).x + height * 0.9f);
-            MakePill("Plate", root, Vector3.zero, Mathf.Max(w, height * 1.8f), height * 1.45f, UiTheme.Current.slateFace, UiTheme.Current.slateLip);
-            return tm;
         }
 
         /// <summary>World-space text. <paramref name="height"/> is the approximate line height in meters.</summary>
@@ -183,56 +108,6 @@ namespace RecruitRush
             r.receiveShadows = false;
             return tm;
         }
-    }
-
-    public static class UnitFactory
-    {
-        static readonly Dictionary<GameObject, float> ModelScale = new();
-        public const float SoldierHeight = 0.95f;
-
-        /// <summary>
-        /// Instantiates an imported character prefab under a fresh root, normalized to <paramref name="height"/>
-        /// meters and playing the shared run loop with a random phase so the crowd doesn't march in lockstep.
-        /// </summary>
-        public static Transform Model(Transform parent, GameObject prefab, float height = SoldierHeight,
-            RuntimeAnimatorController controllerOverride = null)
-        {
-            var root = new GameObject("Soldier").transform;
-            root.SetParent(parent, false);
-            var model = Object.Instantiate(prefab, root, false);
-            model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.identity;
-
-            // Cache the scale that makes this prefab 1 m tall, then multiply by the wanted height.
-            if (!ModelScale.TryGetValue(prefab, out float unitScale))
-            {
-                float h = 0f;
-                foreach (var r in model.GetComponentsInChildren<Renderer>()) h = Mathf.Max(h, r.bounds.max.y - root.position.y);
-                unitScale = h > 0.01f ? 1f / h : 1f;
-                ModelScale[prefab] = unitScale;
-            }
-            model.transform.localScale = Vector3.one * (unitScale * height);
-
-            foreach (var r in model.GetComponentsInChildren<Renderer>())
-            {
-                r.shadowCastingMode = ShadowCastingMode.On;
-                r.receiveShadows = false;
-            }
-            var animator = model.GetComponentInChildren<Animator>();
-            if (!animator) animator = model.AddComponent<Animator>();
-            var controller = controllerOverride ? controllerOverride : Art.Assets ? Art.Assets.soldierAnimator : null;
-            if (controller)
-            {
-                animator.runtimeAnimatorController = controller;
-                animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-                animator.Play(0, 0, Random.value);
-                animator.speed = Random.Range(0.9f, 1.1f);
-            }
-            return root;
-        }
-
-        public static bool HasModels => Art.Assets && Art.Assets.playerSoldier && Art.Assets.soldierAnimator;
     }
 
     public static class CommandLine
