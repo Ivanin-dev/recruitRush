@@ -609,7 +609,8 @@ namespace RecruitRush
                 Vector3 bossPos = new Vector3(MidX, 0f, SpawnZ + 6f);
                 float sz = squad.transform.position.z;
                 // A strong squad doesn't melt the boss: HP is at least BossSeconds of its current fire.
-                float bossHp = Mathf.Round(Mathf.Max(Config.bossHp, SquadDps * Config.BossSeconds) / 10f) * 10f;
+                // Boss HP is 30% lower than the level formula (covers the DPS floor too, and all three boss kinds).
+                float bossHp = Mathf.Round(Mathf.Max(Config.bossHp, SquadDps * Config.BossSeconds) * 0.7f / 10f) * 10f;
                 Boss boss = Config.boss switch
                 {
                     BossKind.Juggernaut => BossJuggernaut.Create(field, bossPos, bossHp, Config.bossKills + 1, Config.bossInterval * 1.4f, sz + 7f, squad),
