@@ -257,8 +257,8 @@ namespace RecruitRush
             Haptics.Heavy();
             StartCoroutine(SlowMotion());
             // Kill coins were already banked during the run; bank the level reward and chest now so they survive a quit.
-            int reward = Mathf.RoundToInt((20 + Level * 5 + Squad.Count) * Config.rewardMul);
-            int chest = MetaProgress.ChestAt(Level) ? MetaProgress.ChestCoins(Level) : 0;
+            int reward = Mathf.Min(150, Mathf.RoundToInt((20 + Level * 5 + Squad.Count) * Config.rewardMul));
+            int chest = MetaProgress.ChestAt(Level) ? Mathf.Min(100, MetaProgress.ChestCoins(Level)) : 0;
             int before = MetaProgress.Coins;
             MetaProgress.Coins = before + reward + chest;
             PlayerPrefs.SetInt(LevelKey, Level + 1);
