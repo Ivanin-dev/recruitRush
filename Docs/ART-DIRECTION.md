@@ -20,7 +20,7 @@ Where a file or class is named without a tag, it exists in the project.
 | 4 | Three lane colours fight | **Fixed.** Lanes use one `M_World_LaneSlab` value (0.76, 0.76, 0.75) `[code]`; meaning is carried by objects. |
 | 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, unit prefabs]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
 | 6 | Units float, no contact shadows | **Open.** Shadow distance 50, map 1024, one cascade, soft shadows off `[code, Mobile_RPAsset.asset]`. No blob shadows yet. |
-| 7 | Random scatter along the road | **Open.** `WorldBuilder.Decorate` still picks one of six prop prefabs every 3-6 m `[code]`. |
+| 7 | Random scatter along the road | **Fixed.** `WorldBuilder.Decorate` lays out a field camp: fixed building positions, small props mixed between them `[code]`. See §5. |
 | 8 | Gates and crates are boxes with text | **Open.** `UpgradeCrate` has a number plate; gate icons and HP bars are `[new]`. |
 | 9 | Weak impact | **Partly fixed.** Bloom works (threshold 1.0, intensity 0.85) `[code, VP_Game.asset]`. Muzzle flashes capped at 12 per frame `[code, PlayerSquad.cs]`. Enemy hit flash exists (0.06 s) `[code, Enemy.cs]`. Still missing: knockback, shockwaves, a pooled debris set. |
 
@@ -36,7 +36,7 @@ Each topic has one owner. Do not set the same value in a second place.
 | Grading and bloom | `Data/VP_Game.asset` | `SceneLook.Grade` fills a new profile only; an existing one is never overwritten. |
 | Camera pose, zoom, shake | `Gameplay/CameraFollow.cs` | The camera pose from `ProjectSetup` (height 12.5, pitch 50) is replaced by `CameraFollow.Snap()`. |
 | Shadows, render scale, MSAA | `Settings/Mobile_RPAsset.asset` | |
-| Ground, road, lanes, walls, props, colours | `Prefabs/World.prefab`, `Prefabs/Decor/`, `Materials/World/` | `Gameplay/WorldBuilder.cs` keeps the road width used by gameplay and scatters the props. |
+| Ground, road, lanes, walls, props, colours | `Prefabs/World.prefab`, `Prefabs/Decor/`, `Materials/World/` | `Gameplay/WorldBuilder.cs` keeps the road width used by gameplay and lays out the roadside camp. |
 | Unit looks | `Prefabs/SoldierUnit`, `CommanderUnit`, `Enemy*`, `Boss*` | Model, size, gear and markers are set in the prefab. |
 | Interface | `Prefabs/UI/`, `Resources/UiTheme.asset` | See UI-HUD.md. |
 
@@ -135,15 +135,16 @@ Still to add `[new]`:
 - Yellow-black hazard stripe across the lane at the corridor entry.
 - Floor decals at the lane entrance (blue chevron with a soldier icon on the left, gold with a crate on the right). Add them to `World.prefab`; do not add a new system for this.
 
-### Surroundings: fixed bays instead of random props
+### Surroundings: field camp
 
-`WorldBuilder.Decorate` is random `[code]`. Replace it with fixed bays `[new]`:
+`WorldBuilder.Decorate(level)` `[code]`. The combat camera on a tall phone sees only |x| < 12 at z = 25 and < 20 at z = 68, so everything hugs the barriers.
 
-- Bay positions: `z = MinZ + k × 15`, with `MinZ = -15` `[code]`. 15 divides the decorated length of 90 m `[code]`, giving 6 bays.
-- Side alternates by `k % 2`. Keep the `rng` only for small variations (rotation ±10°, barrel count).
-- Bay types: A sandbags + barrels + crates (≤ 1.2 m); B tent with camo net; C a neat row of 3 hedgehogs; D watchtower every 45 m, at least 10 m from the road.
-- Continuous sandbag berm 0.6 m high along the road `[new]`.
-- Props are the prefabs in `Prefabs/Decor/`, placed by `WorldBuilder.Prop` as now.
+- Buildings: `DecorCampTower` and `DecorCampBarracks`, six per side at fixed positions along the whole road (`WorldBuilder.Camp`), each moved up to 1.5 m. A building on one side faces a gap with props on the other, so the two stay mixed at every distance. Even levels swap the sides.
+- Between them: crates, tyres, rocks, a brick and a log, dealt from a shuffled deck so they never pile up by kind. Weights and sizes are set on `World.prefab` (`Props`). A few rocks farther out (`Far Rocks`).
+- The nearest edge of any object stays at |x| ≥ 11.15 `[code]`; the barriers reach 11.13.
+- No mountains: tried and rejected.
+- The old `DecorCrates`, `DecorSandbags`, `DecorBarrels`, `DecorTent`, `DecorHedgehog` and `DecorTower` prefabs are no longer used.
+- **Not in the repository:** the small props use meshes from two free Asset Store packs, "LowPoly Environment Pack" (k0rveen) and "Lowpoly Wasteland Props" (Evgenia), and muted crate, tyre and brick textures in `Assets/Lowpoly_Wasteland_Props/RecruitRush/`. Without those folders the camp buildings show and the small props are invisible.
 
 Nothing red or blue in the surroundings: those colours belong to gameplay.
 
@@ -257,7 +258,6 @@ Order is "most effect for least work". File and class names are the existing one
 | Fog end ≤ far clip; background = fog colour; warm fog; warm vignette | `Scenes/Game.unity`, `Data/VP_Game.asset` |
 | Shadow distance and map | `Settings/Mobile_RPAsset.asset` |
 | Darker ground | `Materials/World/` |
-| Fixed bays, sandbag berm, replace random props `[new]` | `Gameplay/WorldBuilder.cs`, `Prefabs/Decor/` |
 
 ### Stage 2: silhouettes and objects (2-3 days)
 

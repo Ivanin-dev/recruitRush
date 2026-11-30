@@ -76,6 +76,9 @@ namespace RecruitRush.EditorTools
             if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
             var world = UnityEngine.Object.FindAnyObjectByType<WorldBuilder>();
             if (!world || !world.IsWired) throw new Exception(ScenePath + ": World prefab or one of its parts is missing");
+            if (!world.HasPackModels)
+                Debug.LogWarning("[SETUP] Roadside props have lost their models: import \"LowPoly Environment Pack\" and " +
+                                 "\"Lowpoly Wasteland Props\" (see Docs/ART-DIRECTION.md, Surroundings). Building without them.");
             if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
         }
 
