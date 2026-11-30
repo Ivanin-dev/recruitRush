@@ -25,7 +25,9 @@ namespace RecruitRush
             /// <summary>Soft drop shadow (theme shadow colour, no role).</summary>
             Shadow,
             /// <summary>Light cap over a button face (white, theme alpha, no role).</summary>
-            Gloss
+            Gloss,
+            /// <summary>The colour's hue with the alpha set in the prefab (dims, scrims). Leaves a gradient alone.</summary>
+            Tint
         }
 
         public ThemeColor color;
@@ -41,10 +43,12 @@ namespace RecruitRush
                 Tone.Ink => UiKit.Ink(c),
                 Tone.Shadow => new Color(t.shadow.r, t.shadow.g, t.shadow.b, t.dropShadowAlpha),
                 Tone.Gloss => new Color(1f, 1f, 1f, t.glossAlpha),
+                Tone.Tint => new Color(c.r, c.g, c.b, graphic.color.a),
                 _ => c
             };
             var gradient = GetComponent<UiGradient>();
-            if (!gradient) return;
+            // Tint and Gloss keep the gradient set in the prefab (Gloss fades out toward the bottom).
+            if (!gradient || tone == Tone.Tint || tone == Tone.Gloss) return;
             if (tone == Tone.Lip) gradient.hueBottom = t.hueShiftBottom * 0.5f;
             else
             {

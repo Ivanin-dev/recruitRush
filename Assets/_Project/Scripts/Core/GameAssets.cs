@@ -61,12 +61,13 @@ namespace RecruitRush
         public BossHelicopter bossHelicopter;
         public StrafeMark strafeMark;
         public HudView hud;
+        public PauseView pause;
+        public ResultView result;
+        public LobbyView lobby;
+        public SquadBadge squadBadge;
+        public WorldText worldText;
 
-        [Header("Soldier models (nested in the unit prefabs; the lobby portrait uses them directly)")]
-        public GameObject playerSoldier;
-        public GameObject enemySoldier;
-        public GameObject heavySoldier;
-        public RuntimeAnimatorController soldierAnimator;   // enemies: run loop
-        public RuntimeAnimatorController shooterAnimator;   // player squad: stands and fires
+        [Header("Soldier animation (the models are set in the unit prefabs)")]
+        public RuntimeAnimatorController shooterAnimator;   // stands and fires
     }
 }

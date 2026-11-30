@@ -24,21 +24,8 @@ namespace RecruitRush
         }
     }
 
-    /// <summary>Clean banner plaque (no folded tails any more; <see cref="tails"/> stays empty).</summary>
-    public struct Ribbon
-    {
-        public RectTransform root;
-        public Block band;
-        public Block[] tails;
-
-        public void SetColors(Color face, Color lip)
-        {
-            band.SetColors(face, lip);
-            foreach (var t in tails) t.SetColors(lip, Color.Lerp(lip, Color.black, 0.35f));
-        }
-    }
-
     /// <summary>Two-layer title text: a dark extruded back layer + a gradient face with inner dark / outer light strokes.</summary>
+    [System.Serializable]
     public struct TitleText
     {
         public RectTransform root;
@@ -56,12 +43,13 @@ namespace RecruitRush
         public void SetGradient(Color top, Color bottom) => UiKit.Gradient(face, top, bottom);
     }
 
-    /// <summary>Procedural sprites and factory helpers; all styling comes from <see cref="UiTheme"/>.</summary>
+    /// <summary>
+    /// Shared styling: text materials, colour ramps and the few things still made in code (flying coins, the button
+    /// shine). Screens are prefabs; their colours come from <see cref="UiTheme"/>.
+    /// </summary>
     public static class UiKit
     {
-        const int SpriteRadius = 28;
-        const int SoftSize = 128, SoftCore = 24, SoftBlur = 36;
-        static Sprite rounded, circle, bevel, inset, soft, sheen, ring;
+        static Sprite sheen;
         static Material textMaterial, titleFaceMaterial, titleBackMaterial;
         static TMP_FontAsset displayFont;
         static bool displayFontMissing;
@@ -71,117 +59,8 @@ namespace RecruitRush
 
         // ---------------- Sprites ----------------
 
-        /// <summary>Flat 9-sliced rounded rectangle.</summary>
-        public static Sprite Rounded => rounded ? rounded : (rounded = MakeRounded(64, SpriteRadius, 0));
-        public static Sprite Circle => circle ? circle : (circle = MakeRounded(64, 32, 0));
-        /// <summary>Raised face: crisp light top rim (2–3 px), darker bottom rim. The vertical gradient comes from <see cref="UiGradient"/>.</summary>
-        public static Sprite Bevel => bevel ? bevel : (bevel = MakeRounded(64, SpriteRadius, 1));
-        /// <summary>Recessed well: inner shadow along the top, thin light rim along the bottom.</summary>
-        public static Sprite Inset => inset ? inset : (inset = MakeRounded(64, SpriteRadius, 2));
-        /// <summary>Soft blurred rounded rect for drop shadows and glows.</summary>
-        public static Sprite Soft => soft ? soft : (soft = MakeSoft());
         /// <summary>Horizontal band, transparent → white → transparent, for the shine sweep.</summary>
         public static Sprite Sheen => sheen ? sheen : (sheen = MakeSheen());
-        // ---------------- Metal frame (reference style: gunmetal bezel, bevel, corner rivets) ----------------
-
-        const int MetalSize = 192, MetalRadius = 36, MetalBand = 26;
-        static Sprite metal, fadeUp, fadeDown;
-
-        /// <summary>
-        /// Gunmetal bezel ring with a light-from-above bevel, dark inner/outer edges and a rivet in each corner.
-        /// Hollow: put the panel/button inside it. 9-sliced so rivets never stretch.
-        /// </summary>
-        public static Sprite MetalFrame => metal ? metal : (metal = MakeMetalFrame());
-
-        /// <summary>Vertical fade sprites (alpha 0 → 1 toward the bottom / top) for scrims.</summary>
-        public static Sprite FadeToBottom => fadeDown ? fadeDown : (fadeDown = MakeFade(true));
-        public static Sprite FadeToTop => fadeUp ? fadeUp : (fadeUp = MakeFade(false));
-
-        static Sprite MakeMetalFrame()
-        {
-            int s = MetalSize, r = MetalRadius, w = MetalBand;
-            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[s * s];
-            Color top = Hex(0xA4ABB5), bottom = Hex(0x3C4149), darkEdge = Hex(0x111418), innerEdge = Hex(0x1A1D22);
-            float rivetOff = (r - w * 0.5f) / Mathf.Sqrt(2f);
-            Vector2[] rivets =
-            {
-                new(r - rivetOff, r - rivetOff), new(s - r + rivetOff, r - rivetOff),
-                new(r - rivetOff, s - r + rivetOff), new(s - r + rivetOff, s - r + rivetOff)
-            };
-            const float rivetR = 6.5f;
-            for (int y = 0; y < s; y++)
-                for (int x = 0; x < s; x++)
-                {
-                    var p = new Vector2(x + 0.5f, y + 0.5f);
-                    var c = new Vector2(Mathf.Clamp(p.x, r, s - r), Mathf.Clamp(p.y, r, s - r));
-                    float d = Vector2.Distance(p, c);
-                    float din = r - d; // distance inside the outline
-                    float a = Mathf.Clamp01(din + 0.5f) * Mathf.Clamp01(w - din + 0.5f);
-                    if (a <= 0f) { px[y * s + x] = new Color32(0, 0, 0, 0); continue; }
-                    Vector2 n = d > 0.001f ? (p - c) / d : Vector2.up;
-                    Color col = Color.Lerp(bottom, top, p.y / s);
-                    col *= 1f + 0.28f * n.y - 0.06f * n.x;           // bevel lit from above
-                    if (din < 2.5f) col = Color.Lerp(darkEdge, col, Mathf.Clamp01(din - 1.5f));          // outer edge
-                    else if (din > w - 3.5f) col = Color.Lerp(col, innerEdge, Mathf.Clamp01(din - (w - 3.5f))); // inner edge
-                    else if (din > 3f && din < 4.5f && n.y > 0.2f) col = Color.Lerp(col, Color.white, 0.25f); // top highlight line
-                    foreach (var rv in rivets)
-                    {
-                        float rd = Vector2.Distance(p, rv);
-                        if (rd > rivetR + 1f) continue;
-                        Vector2 rn = (p - rv) / rivetR;
-                        Color rc = Color.Lerp(Hex(0x4C525B), Hex(0xE2E6EC), Mathf.Clamp01(0.55f - rn.x * 0.35f + rn.y * 0.45f));
-                        if (rd > rivetR - 1.2f) rc = Color.Lerp(rc, darkEdge, 0.7f);
-                        col = Color.Lerp(col, rc, Mathf.Clamp01(rivetR + 0.5f - rd));
-                    }
-                    col.a = 1f;
-                    var c32 = (Color32)col;
-                    c32.a = (byte)(a * 255f);
-                    px[y * s + x] = c32;
-                }
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            float b = r + 2f;
-            return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
-        }
-
-        static Sprite MakeFade(bool toBottom)
-        {
-            const int h = 64;
-            var tex = new Texture2D(2, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[2 * h];
-            for (int y = 0; y < h; y++)
-            {
-                float t = y / (h - 1f);                  // 0 = bottom row
-                float a = toBottom ? 1f - t : t;
-                a = a * a * (3f - 2f * a);              // smoothstep: no visible band edges
-                for (int x = 0; x < 2; x++) px[y * 2 + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-            }
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0, 0, 2, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-        }
-
-        static Color Hex(int rgb) => UiTheme.Hex(rgb);
-
-        /// <summary>
-        /// Metal bezel around <paramref name="target"/>: a sibling placed behind it, <paramref name="thickness"/> canvas
-        /// units wide, tinted by <paramref name="tint"/> (white = gunmetal, gold = highlighted card).
-        /// </summary>
-        public static Image Bezel(RectTransform parent, string name, float thickness, Color tint)
-        {
-            var r = Stretch(parent, name);
-            var img = r.gameObject.AddComponent<Image>();
-            img.sprite = MetalFrame;
-            img.type = Image.Type.Sliced;
-            img.color = tint;
-            img.raycastTarget = false;
-            img.pixelsPerUnitMultiplier = MetalBand / Mathf.Max(1f, thickness);
-            return img;
-        }
-
-        /// <summary>Thin rounded outline (3 px of the 64 px sprite) for inner strokes on panels.</summary>
-        public static Sprite Ring => ring ? ring : (ring = MakeRounded(64, SpriteRadius, 3));
 
         /// <summary>
         /// "Ink" of a colored block: the deep tone of its lip, used for the block's rim and its label's outline/shadow,
@@ -191,9 +70,6 @@ namespace RecruitRush
 
         // The bevel body is 0.88 so the rim can be brighter; compensate so the face reads at its color.
         public static Color BevelTint(Color c) => new(Mathf.Min(1f, c.r * 1.12f), Mathf.Min(1f, c.g * 1.12f), Mathf.Min(1f, c.b * 1.12f), c.a);
-
-        /// <summary>Legacy: deep tone derived from a lip color (blocks no longer draw contours).</summary>
-        public static Color Contour(Color lip) => Color.Lerp(lip, T.edge, T.contourDarken);
 
         // ---------------- Color ramps (hue shift instead of white/black) ----------------
 
@@ -238,74 +114,6 @@ namespace RecruitRush
         /// <summary>The theme's deep tone for a role color (for lips that weren't given one explicitly).</summary>
         public static Color Deep(Color c) => RampBottom(c, 0.38f, T.hueShiftBottom * 1.4f);
 
-        static Sprite MakeRounded(int size, int radius, int style)
-        {
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
-            var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
-                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
-                    float a = Mathf.Clamp01(radius - d + 0.5f);
-                    float v = 1f;
-                    if (style == 3) a *= Mathf.Clamp01(d - (radius - 3f) + 0.5f); // keep only a 3 px band along the outline
-                    else if (style != 0)
-                    {
-                        // Vertical distance to the top/bottom outline of this column, so rims follow the corners.
-                        float dx = Mathf.Max(0f, Mathf.Max(radius - (x + 0.5f), (x + 0.5f) - (size - radius)));
-                        float h = dx < radius ? Mathf.Sqrt(radius * radius - dx * dx) : 0f;
-                        float top = (size - radius + h) - (y + 0.5f);
-                        float bottom = (y + 0.5f) - (radius - h);
-                        if (style == 1)
-                        {
-                            // Crisp light rim along the top (the edge catching light); no dark line at the bottom,
-                            // the lip below already reads as the shaded side.
-                            v = 0.88f;
-                            if (top < 4f) v = Mathf.Lerp(1f, 0.88f, Mathf.Clamp01(top - 2.5f));
-                        }
-                        else
-                        {
-                            v = 1f;
-                            if (top < 12f) v = Mathf.Lerp(0.55f, 1f, Mathf.SmoothStep(0f, 1f, top / 12f)); // inner shadow
-                        }
-                    }
-                    byte g = (byte)(Mathf.Clamp01(v) * 255f);
-                    px[y * size + x] = new Color32(g, g, g, (byte)(a * 255f));
-                }
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            float b = Mathf.Min(radius, size / 2 - 1);
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
-                new Vector4(b, b, b, b));
-        }
-
-        static Sprite MakeSoft()
-        {
-            int s = SoftSize, r = SoftCore, blur = SoftBlur;
-            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-            var px = new Color32[s * s];
-            float inner = blur + r; // core rect starts this far from the border
-            for (int y = 0; y < s; y++)
-                for (int x = 0; x < s; x++)
-                {
-                    float qx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - s * 0.5f) - (s * 0.5f - inner));
-                    float qy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - s * 0.5f) - (s * 0.5f - inner));
-                    float d = Mathf.Sqrt(qx * qx + qy * qy) - r; // signed distance to the rounded core (0 at its edge)
-                    float a = Mathf.Pow(1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(d / blur)), 1.6f);
-                    px[y * s + x] = new Color32(255, 255, 255, (byte)(a * 255f));
-                }
-            tex.SetPixels32(px);
-            tex.Apply(false, true);
-            float b = inner;
-            return Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
-        }
-
         static Sprite MakeSheen()
         {
             const int w = 64, h = 4;
@@ -335,9 +143,6 @@ namespace RecruitRush
             return r;
         }
 
-        public static RectTransform Centered(Transform parent, string name, Vector2 pos, Vector2 size) =>
-            Rect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
-
         public static RectTransform Stretch(Transform parent, string name, float inset = 0f)
         {
             var r = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
@@ -351,42 +156,6 @@ namespace RecruitRush
 
         // ---------------- Images ----------------
 
-        /// <summary>Sliced image; <paramref name="corner"/> sets the visual corner radius in canvas units.</summary>
-        public static Image Img(RectTransform r, Color color, Sprite sprite = null, float corner = -1f)
-        {
-            var img = r.gameObject.AddComponent<Image>();
-            img.sprite = sprite ? sprite : Rounded;
-            img.type = img.sprite == Circle ? Image.Type.Simple : Image.Type.Sliced; // circles just scale
-            img.color = color;
-            img.raycastTarget = false;
-            if (corner < 0f) corner = T.corner;
-            img.pixelsPerUnitMultiplier = SpriteRadius / Mathf.Max(1f, corner);
-            return img;
-        }
-
-        /// <summary>Back-compat alias.</summary>
-        public static Image Panel(RectTransform r, Color color, Sprite sprite = null) => Img(r, color, sprite);
-
-        /// <summary>Soft blurred shape behind <paramref name="target"/> (drop shadow or glow).</summary>
-        public static Image SoftShape(RectTransform parent, string name, Color color, float spread, float corner, Vector2 offset)
-        {
-            var r = Stretch(parent, name);
-            r.offsetMin = new Vector2(-spread, -spread) + offset;
-            r.offsetMax = new Vector2(spread, spread) + offset;
-            var img = r.gameObject.AddComponent<Image>();
-            img.sprite = Soft;
-            img.type = Image.Type.Sliced;
-            img.color = color;
-            img.raycastTarget = false;
-            // The sprite fades over SoftBlur px outside its core: map that to "spread" canvas units, so the opaque core
-            // sits exactly under the target rect and the whole falloff shows outside it.
-            img.pixelsPerUnitMultiplier = SoftBlur / Mathf.Max(1f, spread);
-            return img;
-        }
-
-        /// <summary>Flat darker tile (stat tiles, icon slots, progress tracks): one tone deeper than its panel, no inner shadow.</summary>
-        public static Image Well(RectTransform r, Color color, float corner) => Img(r, color, Rounded, corner);
-
         public static Image Icon(Transform parent, Icon icon, Vector2 anchor, Vector2 pos, float size, Color? tint = null)
         {
             var r = Rect(parent, icon.ToString(), anchor, new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
@@ -396,113 +165,6 @@ namespace RecruitRush
             img.color = tint ?? Color.white;
             img.raycastTarget = false;
             return img;
-        }
-
-        /// <summary>Vertical face gradient: brighter + warmer on top, deeper + cooler at the bottom (hue shift).</summary>
-        public static UiGradient FaceGradient(Graphic g)
-        {
-            var grad = g.gameObject.AddComponent<UiGradient>();
-            grad.topLighten = T.faceTopLighten;
-            grad.bottomDarken = T.faceBottomDarken;
-            grad.hueTop = T.hueShiftTop;
-            grad.hueBottom = T.hueShiftBottom;
-            return grad;
-        }
-
-        /// <summary>
-        /// Chunky block. Back to front: tinted soft shadow → rim (the block's own deep "ink" tone, wraps face + lip) →
-        /// lip (3D bottom face) → face (mild hue-shifted gradient + crisp light top edge) → hard-edged light cap over the
-        /// upper part (two-tone face, no soft gloss). Pass <paramref name="rim"/> = 0 for panels: they get a thin light
-        /// inner stroke instead and should use a small lip. The root is the face's resting rect; the lip pokes out
-        /// <paramref name="lipHeight"/> units below it.
-        /// </summary>
-        public static Block Lipped(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size,
-            Color face, Color lip, float lipHeight = -1f, float corner = -1f, bool shadow = true, float rim = -1f)
-        {
-            if (lipHeight < 0f) lipHeight = T.blockLip;
-            if (corner < 0f) corner = T.corner;
-            bool panel = rim == 0f; // explicit 0 = panel (inner stroke); -1 = button/chip (theme rim, usually none)
-            if (rim < 0f) rim = size.y < 50f ? T.rimWidth * 0.75f : T.rimWidth;
-            corner = Mathf.Min(corner, Mathf.Min(size.x, size.y) * 0.5f);
-            var root = Rect(parent, name, anchor, pivot, pos, size);
-            var block = new Block { root = root };
-
-            // Small elements (tags, pills) skip the drop shadow: it would only muddy them.
-            if (shadow && size.y >= 56f)
-            {
-                float blur = T.dropShadowBlur * Mathf.Clamp(size.y / 140f, 0.5f, 1.3f);
-                var sc = T.shadow;
-                sc.a = T.dropShadowAlpha;
-                block.shadowImage = SoftShape(root, "Shadow", sc, blur, corner, new Vector2(0f, -lipHeight - T.dropShadowOffset));
-            }
-
-            if (rim > 0f)
-            {
-                var rimR = Stretch(root, "Rim");
-                rimR.offsetMin = new Vector2(-rim, -lipHeight - rim);
-                rimR.offsetMax = new Vector2(rim, rim);
-                block.edgeImage = Img(rimR, Ink(lip), Rounded, corner + rim);
-            }
-
-            var lipR = Stretch(root, "Lip");
-            lipR.offsetMin = new Vector2(0f, -lipHeight);
-            lipR.offsetMax = new Vector2(0f, -lipHeight);
-            block.lipImage = Img(lipR, lip, Rounded, corner);
-            var lipGrad = block.lipImage.gameObject.AddComponent<UiGradient>();
-            lipGrad.topLighten = 0f;
-            lipGrad.bottomDarken = 0.12f;
-            lipGrad.hueBottom = T.hueShiftBottom * 0.5f;
-
-            var faceR = Stretch(root, "Face");
-            block.face = faceR;
-            block.faceImage = Img(faceR, BevelTint(face), Bevel, corner);
-            FaceGradient(block.faceImage);
-
-            if (!panel)
-            {
-                // Two-tone face: a hard-edged lighter cap over the upper half, inset from the edge (candy plastic, not glass).
-                float inset = Mathf.Clamp(corner * 0.22f, 4f, 8f);
-                var cap = Stretch(faceR, "Cap");
-                cap.anchorMin = new Vector2(0f, 0.5f);
-                cap.offsetMin = new Vector2(inset, 0f);
-                cap.offsetMax = new Vector2(-inset, -inset * 0.7f);
-                block.glossImage = Img(cap, new Color(1f, 1f, 1f, T.glossAlpha), Rounded, Mathf.Max(2f, corner - inset));
-            }
-            else
-            {
-                // Panel: thin light inner stroke instead of a cap.
-                var stroke = Stretch(faceR, "InnerStroke", 3f);
-                block.glossImage = Img(stroke, new Color(1f, 1f, 1f, 0.13f), Ring, Mathf.Max(2f, corner - 3f));
-            }
-            return block;
-        }
-
-        /// <summary>Clean banner plaque: one lipped band, no folded tails or other decoration.</summary>
-        public static Ribbon MakeRibbon(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color face, Color lip)
-        {
-            var root = Rect(parent, name, anchor, new Vector2(0.5f, 0.5f), pos, size);
-            var rib = new Ribbon { root = root, tails = new Block[0] };
-            rib.band = Lipped(root, "Band", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, face, lip, 14f, T.corner + 8f);
-            return rib;
-        }
-
-        /// <summary>
-        /// The one way coins are shown next to a value (HUD counter, prices, rewards, x2): same icon, same proportion
-        /// (<see cref="UiTheme.coinIconScale"/> of <paramref name="height"/>), same gap, centered as a group.
-        /// </summary>
-        public static CoinTag MakeCoinTag(RectTransform parent, float height, float fontSize, Color textColor, float iconScale = -1f)
-        {
-            var r = Stretch(parent, "CoinTag");
-            var tag = r.gameObject.AddComponent<CoinTag>();
-            float s = height * (iconScale > 0f ? iconScale : T.coinIconScale);
-            tag.icon = Icon(r, RecruitRush.Icon.Coin, new Vector2(0.5f, 0.5f), Vector2.zero, s);
-            tag.text = Label(r, "Value", "0", fontSize, textColor, TextAlignmentOptions.MidlineLeft);
-            tag.text.rectTransform.anchorMin = tag.text.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            tag.text.rectTransform.pivot = new Vector2(0f, 0.5f);
-            tag.text.rectTransform.sizeDelta = new Vector2(10f, height);
-            tag.iconSize = s;
-            tag.Set("0");
-            return tag;
         }
 
         // ---------------- Text ----------------
@@ -559,8 +221,6 @@ namespace RecruitRush
         /// </summary>
         public static Material WorldTextMaterial => worldTextMaterial ? worldTextMaterial
             : worldTextMaterial = MakeTextMaterial("UiWorldText (runtime)", 0.22f, T.edge, T.edge, new Vector2(0f, -0.8f), 0.25f, T.faceDilate);
-
-        static Color WithAlpha(Color c, float a) => new(c.r, c.g, c.b, a);
 
         /// <summary>Title face: deep indigo inner stroke (outline) + optional outer stroke (zero-offset underlay, off by default).</summary>
         static Material TitleFaceMaterial => titleFaceMaterial ? titleFaceMaterial
@@ -639,17 +299,6 @@ namespace RecruitRush
             t.raycastTarget = false;
         }
 
-        public static TextMeshProUGUI Label(Transform parent, string name, string text, float size, Color color,
-            TextAlignmentOptions align = TextAlignmentOptions.Center)
-        {
-            var r = Stretch(parent, name);
-            var t = r.gameObject.AddComponent<TextMeshProUGUI>();
-            Style(t, size, color);
-            t.alignment = align;
-            t.text = text;
-            return t;
-        }
-
         /// <summary>Per-character vertical color gradient (TMP vertex colors).</summary>
         public static void Gradient(TMP_Text t, Color top, Color bottom)
         {
@@ -658,19 +307,13 @@ namespace RecruitRush
             t.colorGradient = new VertexGradient(top, top, bottom, bottom);
         }
 
-        /// <summary>
-        /// Layered title: dark extruded back layer, gradient face, inner dark stroke + outer light stroke.
-        /// </summary>
-        public static TitleText Title(Transform parent, string name, string text, float size, Color top, Color bottom)
+        /// <summary>Font and outline materials of a title saved in a prefab (the gradient is set separately).</summary>
+        public static void StyleTitle(TitleText title)
         {
-            var root = Stretch(parent, name);
-            var back = Label(root, "Back", text, size, T.edge);
-            back.rectTransform.anchoredPosition = new Vector2(0f, -T.titleExtrude);
-            if (TitleBackMaterial) back.fontSharedMaterial = TitleBackMaterial;
-            var face = Label(root, "Face", text, size, Color.white);
-            if (TitleFaceMaterial) face.fontSharedMaterial = TitleFaceMaterial;
-            Gradient(face, top, bottom);
-            return new TitleText { root = root, face = face, back = back };
+            Style(title.back, title.back.fontSize, T.edge);
+            if (TitleBackMaterial) title.back.fontSharedMaterial = TitleBackMaterial;
+            Style(title.face, title.face.fontSize, Color.white);
+            if (TitleFaceMaterial) title.face.fontSharedMaterial = TitleFaceMaterial;
         }
     }
 }

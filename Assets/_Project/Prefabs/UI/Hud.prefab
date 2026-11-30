@@ -337,6 +337,7 @@ MonoBehaviour:
   color: 13
   inked: 0
   lip: 1
+  keepAlpha: 0
 --- !u!1 &398874824130994025
 GameObject:
   m_ObjectHideFlags: 0
@@ -511,6 +512,7 @@ GameObject:
   - component: {fileID: 8834666309491427449}
   - component: {fileID: 4819861408825927325}
   - component: {fileID: 902376148244430593}
+  - component: {fileID: 1195194720558446327}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -589,6 +591,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 0
   tone: 6
+--- !u!114 &1195194720558446327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 471760594457721714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &581346167761425147
 GameObject:
   m_ObjectHideFlags: 0
@@ -2400,6 +2420,7 @@ MonoBehaviour:
   color: 3
   inked: 1
   lip: 8
+  keepAlpha: 0
 --- !u!1 &3046171822906233439
 GameObject:
   m_ObjectHideFlags: 0
@@ -2540,6 +2561,7 @@ GameObject:
   - component: {fileID: 8960275640217460221}
   - component: {fileID: 5985193443495104459}
   - component: {fileID: 9164681691533676023}
+  - component: {fileID: 2957801950751608117}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -2618,6 +2640,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 5
   tone: 6
+--- !u!114 &2957801950751608117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3307747385616190317}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &3548878688096633790
 GameObject:
   m_ObjectHideFlags: 0
@@ -3180,6 +3220,7 @@ GameObject:
   - component: {fileID: 5234823667984075735}
   - component: {fileID: 88422347659736663}
   - component: {fileID: 7180411228820715776}
+  - component: {fileID: 3694152014008187541}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -3258,6 +3299,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 9
   tone: 6
+--- !u!114 &3694152014008187541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4241485533161616244}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &4280807276165895439
 GameObject:
   m_ObjectHideFlags: 0
@@ -3949,7 +4008,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -17}
-  m_SizeDelta: {x: 27.657145, y: 27.657143}
+  m_SizeDelta: {x: 27.657143, y: 27.657143}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6823358275640605789
 CanvasRenderer:
@@ -3979,7 +4038,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: db34fc94bff34424e883f458fa555801, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4438,6 +4497,7 @@ GameObject:
   - component: {fileID: 6851342545180339577}
   - component: {fileID: 6721736351465683416}
   - component: {fileID: 9005860727235553935}
+  - component: {fileID: 6859155192975369720}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -4516,6 +4576,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 5
   tone: 6
+--- !u!114 &6859155192975369720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5322555145142429650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &5339289404799629418
 GameObject:
   m_ObjectHideFlags: 0
@@ -4799,6 +4877,7 @@ GameObject:
   - component: {fileID: 1735219513143924848}
   - component: {fileID: 4695066863726094143}
   - component: {fileID: 6109689402533788020}
+  - component: {fileID: 1840524085658875630}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -4877,6 +4956,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 7
   tone: 6
+--- !u!114 &1840524085658875630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5713421433772412488}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &5781900936736677004
 GameObject:
   m_ObjectHideFlags: 0
@@ -5189,7 +5286,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -17}
-  m_SizeDelta: {x: 27.657145, y: 27.657143}
+  m_SizeDelta: {x: 27.657143, y: 27.657143}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3531436293296707262
 CanvasRenderer:
@@ -5219,7 +5316,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: db34fc94bff34424e883f458fa555801, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5518,7 +5615,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -17}
-  m_SizeDelta: {x: 27.657145, y: 27.657143}
+  m_SizeDelta: {x: 27.657143, y: 27.657143}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7199508695164511881
 CanvasRenderer:
@@ -5548,7 +5645,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: db34fc94bff34424e883f458fa555801, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5853,6 +5950,7 @@ MonoBehaviour:
   color: 3
   inked: 1
   lip: 8
+  keepAlpha: 0
 --- !u!1 &6679900735693890882
 GameObject:
   m_ObjectHideFlags: 0
@@ -5974,6 +6072,7 @@ GameObject:
   - component: {fileID: 2056331549873912375}
   - component: {fileID: 6271001078581059687}
   - component: {fileID: 6544291942581779470}
+  - component: {fileID: 6902946953258503662}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -6052,6 +6151,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 5
   tone: 6
+--- !u!114 &6902946953258503662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6902481083231932761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &6944043302392249916
 GameObject:
   m_ObjectHideFlags: 0
@@ -6118,7 +6235,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 49b2383f3008ed4409734509d5083906, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6385,6 +6502,7 @@ MonoBehaviour:
   color: 3
   inked: 1
   lip: 6
+  keepAlpha: 0
 --- !u!1 &7015446071652076732
 GameObject:
   m_ObjectHideFlags: 0
@@ -6541,7 +6659,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c01bc72227f250748b3dab6233ce76ed, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6920,6 +7038,7 @@ GameObject:
   - component: {fileID: 1039023687920592011}
   - component: {fileID: 9091103973306658599}
   - component: {fileID: 5337779715169137626}
+  - component: {fileID: 5692561951464721895}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -6998,6 +7117,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 7
   tone: 6
+--- !u!114 &5692561951464721895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7891152246865978472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &8148760026003412681
 GameObject:
   m_ObjectHideFlags: 0
@@ -7010,6 +7147,7 @@ GameObject:
   - component: {fileID: 5152609838240663870}
   - component: {fileID: 6227259263078533614}
   - component: {fileID: 8181599479243034479}
+  - component: {fileID: 8384557871681207597}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -7088,6 +7226,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 7
   tone: 6
+--- !u!114 &8384557871681207597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8148760026003412681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &8377767171486066752
 GameObject:
   m_ObjectHideFlags: 0
@@ -7474,6 +7630,7 @@ MonoBehaviour:
   color: 3
   inked: 1
   lip: 8
+  keepAlpha: 0
 --- !u!1 &8665233959589006878
 GameObject:
   m_ObjectHideFlags: 0
@@ -7486,6 +7643,7 @@ GameObject:
   - component: {fileID: 7444920177974549822}
   - component: {fileID: 7439882236831012501}
   - component: {fileID: 6039954928991745345}
+  - component: {fileID: 7634934092388923833}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -7564,6 +7722,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 0
   tone: 6
+--- !u!114 &7634934092388923833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8665233959589006878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0
 --- !u!1 &8689140266357787391
 GameObject:
   m_ObjectHideFlags: 0
@@ -7717,6 +7893,7 @@ MonoBehaviour:
   color: 3
   inked: 0
   lip: 10
+  keepAlpha: 0
 --- !u!1 &8913319182278550330
 GameObject:
   m_ObjectHideFlags: 0
@@ -7862,7 +8039,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -19}
-  m_SizeDelta: {x: 28.914288, y: 28.91429}
+  m_SizeDelta: {x: 28.914288, y: 28.914291}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8296272983324236571
 CanvasRenderer:
@@ -7892,7 +8069,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f0fa0c8a1bf353e48b3cf70e7840b8ff, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 81297894fcf97a4439f4e7d38dddae10, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7928,6 +8105,7 @@ GameObject:
   - component: {fileID: 2102460552556762010}
   - component: {fileID: 5126306526695883674}
   - component: {fileID: 6331089874792851725}
+  - component: {fileID: 4196366712579145246}
   m_Layer: 0
   m_Name: Cap
   m_TagString: Untagged
@@ -8006,3 +8184,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ThemeGraphic
   color: 5
   tone: 6
+--- !u!114 &4196366712579145246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9135468145951442779}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19339d3d4e6df04479acebe74572689d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.UiGradient
+  topLighten: 0
+  bottomDarken: 0
+  hueTop: 0
+  hueBottom: 0
+  alphaTop: 1
+  alphaBottom: 0

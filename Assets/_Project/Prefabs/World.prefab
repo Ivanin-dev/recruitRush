@@ -22532,12 +22532,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.WorldBuilder
   walls: {fileID: 7071436490547094541}
-  crates: {fileID: 8206192117573503367, guid: df108e5ae6c7bc1409ad6ade55a1b9f0, type: 3}
-  sandbags: {fileID: 2371578492384774058, guid: 4bc672d80a73e7041804f2393cb7d242, type: 3}
-  barrels: {fileID: 1053163731925905588, guid: 1c1286aeeb163f943a615b2ec60f542d, type: 3}
-  tent: {fileID: 7979737546908166020, guid: 7c4230d7b66eb6646ba2723fc56909c3, type: 3}
-  hedgehog: {fileID: 2348566360397366841, guid: 32e7f9e7951b9634ab9827e2238e2a34, type: 3}
-  tower: {fileID: 8141221289116181009, guid: 404b54662450b8846a4af744f7c8c291, type: 3}
+  campTower: {fileID: 2533213068269693147, guid: 1ab97178242aa0d4eb046111491aca98, type: 3}
+  campBarracks: {fileID: 9098185951279968490, guid: 258b284a14a33cc4bb8f4b6c4235e09b, type: 3}
+  props:
+  - prefab: {fileID: 8262245303417807645, guid: 3ae9608e1f659fd4bb8d4131e1b5ff02, type: 3}
+    copies: 2
+    scale: {x: 0.95, y: 1.15}
+  - prefab: {fileID: 1956433078694078757, guid: 30088d7cb0e24ab4aa17189fe05f128e, type: 3}
+    copies: 2
+    scale: {x: 1.05, y: 1.25}
+  - prefab: {fileID: 183638188206832884, guid: 2819cf9cc6d906240833170d2a84a5f9, type: 3}
+    copies: 3
+    scale: {x: 0.85, y: 1.05}
+  - prefab: {fileID: 7748349226741324586, guid: 5d3b85264a5f35d4daf0e25447585929, type: 3}
+    copies: 1
+    scale: {x: 1.8, y: 1.8}
+  - prefab: {fileID: 550002252671694897, guid: 739ccd1815c3aa84990e0a6c63c0b294, type: 3}
+    copies: 1
+    scale: {x: 0.6, y: 0.8}
+  - prefab: {fileID: 7928215466114606261, guid: 2c4c14bb5b2e1624db6ee3f295386987, type: 3}
+    copies: 1
+    scale: {x: 0.38, y: 0.62}
+  - prefab: {fileID: 8488211222793515449, guid: 961f64f3b44b0a64f81085c3d22d92a7, type: 3}
+    copies: 1
+    scale: {x: 0.38, y: 0.62}
+  - prefab: {fileID: 3697683992351817519, guid: b1b96b991154017469a38149290ec807, type: 3}
+    copies: 1
+    scale: {x: 0.38, y: 0.62}
+  - prefab: {fileID: 8105610724445318126, guid: 4e756619c1c3f844fa3938feefacc84b, type: 3}
+    copies: 1
+    scale: {x: 0.38, y: 0.62}
+  - prefab: {fileID: 178074086739019350, guid: 3ad26599c9c69584286fdbc9938c0cd3, type: 3}
+    copies: 1
+    scale: {x: 0.38, y: 0.62}
+  farRocks:
+  - {fileID: 7928215466114606261, guid: 2c4c14bb5b2e1624db6ee3f295386987, type: 3}
+  - {fileID: 8488211222793515449, guid: 961f64f3b44b0a64f81085c3d22d92a7, type: 3}
+  - {fileID: 3697683992351817519, guid: b1b96b991154017469a38149290ec807, type: 3}
+  - {fileID: 8105610724445318126, guid: 4e756619c1c3f844fa3938feefacc84b, type: 3}
+  - {fileID: 178074086739019350, guid: 3ad26599c9c69584286fdbc9938c0cd3, type: 3}
 --- !u!1 &9070033760784057844
 GameObject:
   m_ObjectHideFlags: 0

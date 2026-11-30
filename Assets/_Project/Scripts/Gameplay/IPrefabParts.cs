@@ -9,6 +9,11 @@ namespace RecruitRush
         bool IsWired { get; }
     }
 
+    /// <summary>A piece of the interface (a screen or world-space UI): its prefab lives in Prefabs/UI.</summary>
+    public interface IScreenPrefab : IPrefabParts
+    {
+    }
+
     public static class PrefabParts
     {
         /// <summary>A non-empty list with no lost reference in it.</summary>

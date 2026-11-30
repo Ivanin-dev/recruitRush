@@ -76,6 +76,9 @@ namespace RecruitRush.EditorTools
             if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
             var world = UnityEngine.Object.FindAnyObjectByType<WorldBuilder>();
             if (!world || !world.IsWired) throw new Exception(ScenePath + ": World prefab or one of its parts is missing");
+            if (!world.HasPackModels)
+                Debug.LogWarning("[SETUP] Roadside props have lost their models: import \"LowPoly Environment Pack\" and " +
+                                 "\"Lowpoly Wasteland Props\" (see Docs/ART-DIRECTION.md, Surroundings). Building without them.");
             if (!volume || !volume.sharedProfile) throw new Exception(ScenePath + ": global volume or its profile is missing");
         }
 
@@ -111,7 +114,7 @@ namespace RecruitRush.EditorTools
             foreach (var f in ObjectPrefabFields)
             {
                 if (f.GetValue(assets) as UnityEngine.Object) continue;
-                string folder = f.FieldType == typeof(HudView) ? "Prefabs/UI" : "Prefabs"; // screens have their own folder
+                string folder = typeof(IScreenPrefab).IsAssignableFrom(f.FieldType) ? "Prefabs/UI" : "Prefabs";
                 string path = $"{Root}/{folder}/{char.ToUpperInvariant(f.Name[0])}{f.Name.Substring(1)}.prefab";
                 f.SetValue(assets, AssetDatabase.LoadAssetAtPath(path, f.FieldType));
             }
@@ -326,18 +329,14 @@ namespace RecruitRush.EditorTools
 
         const string ToonyRoot = "Assets/ToonyTinyPeople/TT_ww1_demo";
 
-        /// <summary>Hooks up the Toony Tiny models and a looping run animator when the pack is in the project.</summary>
+        /// <summary>Makes the run and shooting animators when the Toony Tiny pack is in the project.</summary>
         static void AssignUnitModels(GameAssets assets)
         {
-            assets.playerSoldier = AssetDatabase.LoadAssetAtPath<GameObject>(ToonyRoot + "/prefabs/TT_ww1_demo_british_A.prefab");
-            assets.enemySoldier = AssetDatabase.LoadAssetAtPath<GameObject>(ToonyRoot + "/prefabs/TT_ww1_demo_german_A.prefab");
-            assets.heavySoldier = AssetDatabase.LoadAssetAtPath<GameObject>(ToonyRoot + "/prefabs/TT_ww1_demo_german_B.prefab");
             var run = AssetDatabase.LoadAllAssetsAtPath(ToonyRoot + "/animation/m_weapon_run.FBX")
                 .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
-            if (!assets.playerSoldier || !run)
+            if (!run)
             {
                 Debug.Log("[SETUP] Toony Tiny pack not found: the unit prefabs need its models.");
-                assets.soldierAnimator = null;
                 return;
             }
 
@@ -351,9 +350,8 @@ namespace RecruitRush.EditorTools
                 state.cycleOffsetParameterActive = false;
                 controller.layers[0].stateMachine.defaultState = state;
             }
-            assets.soldierAnimator = controller;
             assets.shooterAnimator = MakeLoopController(Root + "/Data/AC_Shooter.controller", ToonyRoot + "/animation/m_weapon_shoot.FBX", "Shoot");
-            Debug.Log("[SETUP] Toony Tiny models assigned.");
+            Debug.Log("[SETUP] Soldier animators ready.");
         }
 
         /// <summary>One-state controller playing the given clip, forced to loop.</summary>
@@ -466,7 +464,8 @@ namespace RecruitRush.EditorTools
 
         /// <summary>
         /// Builds an ARM64 APK and, with AutoRunPlayer, installs and launches it on the USB-connected phone.
-        /// Pass "-devbuild" for a development build (profiler, logs, autoplay bot).
+        /// Pass "-devbuild" for a development build (profiler, logs, autoplay bot), "-cleanbuild" to drop all cached
+        /// build results.
         /// </summary>
         public static void BuildAndroidBatch() => RunBatch(() =>
         {
@@ -478,6 +477,8 @@ namespace RecruitRush.EditorTools
             // -noinstall: just produce the APK (no phone connected); otherwise install + launch on the USB device.
             var options = Environment.GetCommandLineArgs().Contains("-noinstall") ? BuildOptions.None : BuildOptions.AutoRunPlayer;
             if (Environment.GetCommandLineArgs().Contains("-devbuild")) options |= BuildOptions.Development;
+            // Stale caches can produce an APK that builds fine and then crashes while loading ("file is corrupted").
+            if (Environment.GetCommandLineArgs().Contains("-cleanbuild")) options |= BuildOptions.CleanBuildCache;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },

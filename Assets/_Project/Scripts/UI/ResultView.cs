@@ -26,19 +26,40 @@ namespace RecruitRush
     /// Victory / defeat. Order of reading: result ribbon → what you achieved → what you earn → progress to the next
     /// chest → one big button. Win: COLLECT (+ optional x2), coins fly into the counter, next level loads.
     /// Defeat: RETRY reloads instantly.
+    /// Layout and look live in Prefabs/UI/Result.prefab (referenced by GameAssets); colours come from UiTheme.
     /// </summary>
-    public class ResultView : MonoBehaviour
+    public class ResultView : MonoBehaviour, IScreenPrefab
     {
-        RectTransform ribbonRoot, card, rewardRow, giftIcon, chestBonus, trackRoot, trackCard, tipCard;
-        Image titleGlow;
-        TitleText title;
-        TextMeshProUGUI subtitle, survivorsText, killsText, rewardText, tipText, chestBonusText;
-        RollingCounter survivors, kills, reward;
-        ProgressBar track;
-        TactileButton collect, doubleButton;
+        [Header("Title")]
+        [SerializeField] RectTransform ribbonRoot;
+        [Tooltip("Soft glow behind the title: gold on a win, red on a defeat.")]
+        [SerializeField] Image titleGlow;
+        [SerializeField] TitleText title;
+        [SerializeField] TextMeshProUGUI subtitle;
+
+        [Header("Cards")]
+        [Tooltip("Pops in with the screen.")]
+        [SerializeField] RectTransform card;
+        [Tooltip("The kills card moves to the middle on a defeat, where there are no survivors.")]
+        [SerializeField] RollingCounter survivors, kills;
+        [Tooltip("Coins fly out of this card.")]
+        [SerializeField] RectTransform rewardRow;
+        [SerializeField] RollingCounter reward;
+        [SerializeField] RectTransform trackCard, trackRoot, giftIcon, chestBonus;
+        [SerializeField] ProgressBar track;
+        [SerializeField] TextMeshProUGUI chestBonusText;
+        [SerializeField] RectTransform tipCard;
+        [SerializeField] TextMeshProUGUI tipText;
+
+        [Header("Buttons")]
+        [SerializeField] TactileButton collect;
+        [SerializeField] TactileButton doubleButton;
+        [Tooltip("The coin and x2 on the double button.")]
+        [SerializeField] CoinTag doubleTag;
+
         CoinFlight flight;
         CoinCounter coins;
-        Image dim;
+        float killsRestX;
 
         ResultInfo info;
         Action<int> onCollect;
@@ -46,125 +67,36 @@ namespace RecruitRush
         float time;
         int stage;
         bool collecting;
+        int rewardMult = 1; // 2 once the rewarded ad has paid out
+
+        public bool IsWired => ribbonRoot && titleGlow && title.face && title.back && subtitle && card && survivors &&
+                               survivors.text && kills && kills.text && rewardRow && reward && Complete(reward.coinTag) &&
+                               trackCard && trackRoot && giftIcon && chestBonus && track && track.fill && track.fillImage &&
+                               chestBonusText && tipCard && tipText && collect && collect.IsWired && collect.label &&
+                               doubleButton && doubleButton.IsWired && Complete(doubleTag);
+
+        static bool Complete(CoinTag tag) => tag && tag.icon && tag.text;
 
         public static ResultView Create(RectTransform safe, RectTransform root, CoinCounter coins)
         {
-            var r = UiKit.Stretch(safe, "Result");
-            var v = r.gameObject.AddComponent<ResultView>();
+            var v = Instantiate(Art.Assets.result, safe);
+            v.name = "Result";
             v.coins = coins;
-            v.Build(r, root);
+            v.Bind(root);
             return v;
         }
 
-        void Build(RectTransform r, RectTransform root)
+        void Bind(RectTransform root)
         {
-            var th = UiTheme.Current;
-            // Solid dim covering the whole screen (outside the safe area too), no blur.
-            var dimR = UiKit.Stretch(r, "Dim");
-            dimR.anchorMin = new Vector2(-0.5f, -0.5f);
-            dimR.anchorMax = new Vector2(1.5f, 1.5f);
-            dim = dimR.gameObject.AddComponent<Image>();
-            dim.color = LightDim; // like the lobby: the scene stays visible, the cards carry the contrast
-
-            ribbonRoot = UiKit.Rect(r, "Ribbon", new Vector2(0.5f, 0.8f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 176f));
-            // No plaque (it read as a button): the layered title floats on a soft colored glow.
-            var glowR = UiKit.Centered(ribbonRoot, "Glow", new Vector2(0f, 4f), new Vector2(620f, 120f));
-            titleGlow = UiKit.SoftShape(glowR, "Soft", new Color(1f, 0.75f, 0.2f, 0.45f), 90f, 60f, Vector2.zero);
-            title = UiKit.Title(ribbonRoot, "Title", "VICTORY!", th.title, th.titleGoldTop, th.titleGoldBottom);
-            title.root.anchoredPosition = new Vector2(0f, 10f);
-            subtitle = UiKit.Label(ribbonRoot, "Subtitle", "", th.subtitle, th.textMuted);
-            subtitle.rectTransform.anchoredPosition = new Vector2(0f, -140f);
-
-            // Lobby style: no big panel, each piece is its own chunky lipped card (like the upgrade tiles) floating on
-            // the scene. The container only keeps the layout.
-            card = UiKit.Rect(r, "Cards", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(860f, 600f));
-            var c = card;
-
-            // Stats: two tiles, icon + number, no labels needed.
-            survivors = StatTile(c, new Vector2(-206f, -100f), Icon.Soldier, "SURVIVORS", out survivorsText);
-            kills = StatTile(c, new Vector2(206f, -100f), Icon.Skull, "KILLS", out killsText);
-
-            // Reward: the emotional peak.
-            rewardRow = Card(c, "Reward", new Vector2(0.5f, 1f), new Vector2(0f, -300f), new Vector2(820f, 150f), out var rewardFace);
-            var rewardTag = UiKit.MakeCoinTag(rewardFace, 150f, th.rewardNumber, th.goldText);
-            rewardText = rewardTag.text;
-            reward = rewardRow.gameObject.AddComponent<RollingCounter>();
-            reward.text = rewardText;
-            reward.coinTag = rewardTag;
-            reward.prefix = "+";
-            reward.punchTarget = rewardText.transform;
-            reward.punchScale = 1.12f;
-
-            // Reward track.
-            trackCard = Card(c, "TrackCard", new Vector2(0.5f, 0f), new Vector2(0f, 92f), new Vector2(820f, 160f), out _);
-            trackRoot = UiKit.Rect(c, "Track", new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-40f, 92f), new Vector2(620f, 120f));
-            var cap = UiKit.Label(trackRoot, "Caption", "NEXT CHEST", th.caption, th.textMuted, TextAlignmentOptions.TopLeft);
-            cap.rectTransform.offsetMin = new Vector2(0f, 0f);
-            track = ProgressBar.Create(trackRoot, "Bar", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, -18f), new Vector2(560f, 40f), th.gold);
-            track.speed = 0.9f;
-            giftIcon = UiKit.Icon(trackRoot, Icon.Gift, new Vector2(1f, 0.5f), new Vector2(-10f, -14f), 120f).rectTransform;
-            chestBonus = UiKit.Rect(trackRoot, "ChestBonus", new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-10f, 66f), new Vector2(200f, 60f));
-            chestBonusText = UiKit.Label(chestBonus, "Text", "+0", 54f, th.goldText);
-
-            tipCard = Card(c, "TipCard", new Vector2(0.5f, 0f), new Vector2(0f, 100f), new Vector2(820f, 180f), out _);
-            tipText = UiKit.Label(c, "Tip", "", 38f, th.textMain);
-            tipText.rectTransform.anchorMin = tipText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            tipText.rectTransform.sizeDelta = new Vector2(740f, 150f);
-            tipText.rectTransform.anchoredPosition = new Vector2(0f, 100f);
-            tipText.textWrappingMode = TextWrappingModes.Normal;
-
-            // Buttons in the thumb zone.
-            doubleButton = TactileButton.Create(r, "Double", new Vector2(0.5f, 0f), new Vector2(0f, 420f), new Vector2(560f, 128f),
-                th.gold, th.goldDark, null, 0f, OnDouble, 14f);
-            // [▶ ad]  [coin x2]: the ad mark sits in the left padding, the coin tag is centered in the rest.
-            const float adIcon = 64f;
-            UiKit.Icon(doubleButton.content, Icon.Play, new Vector2(0f, 0.5f), new Vector2(th.buttonPadding + adIcon * 0.5f, 0f), adIcon);
-            var tagArea = UiKit.Stretch(doubleButton.content, "TagArea");
-            tagArea.offsetMin = new Vector2(th.buttonPadding + adIcon, 0f);
-            UiKit.MakeCoinTag(tagArea, 128f, th.buttonSecondary + 10f, th.textMain).Set("x2");
-
-            collect = TactileButton.Create(r, "Collect", new Vector2(0.5f, 0f), new Vector2(0f, 230f), th.resultButton,
-                th.green, th.greenDark, "COLLECT", th.buttonPrimary - 8f, OnCollect);
+            Themes.Apply(transform);
+            killsRestX = ((RectTransform)kills.transform).anchoredPosition.x;
+            doubleButton.OnClick(OnDouble);
+            collect.OnClick(OnCollect);
+            doubleTag.Set("x2");
             collect.SetShine(true);
             doubleButton.SetShine(true);
-
             flight = CoinFlight.Create(root);
             gameObject.SetActive(false);
-        }
-
-        static Color LightDim
-        {
-            get { var d = UiTheme.Current.dim; return new Color(d.r, d.g, d.b, 0.42f); }
-        }
-
-        /// <summary>
-        /// A lobby-style card: slate face, chunky lip, rounded like the upgrade tiles. Returns the positioned container
-        /// (hide / move that); content goes into <paramref name="face"/>.
-        /// </summary>
-        static RectTransform Card(RectTransform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, out RectTransform face)
-        {
-            var th = UiTheme.Current;
-            var root = UiKit.Rect(parent, name, anchor, new Vector2(0.5f, 0.5f), pos, size);
-            face = UiKit.Lipped(root, "Block", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, th.slateFace, th.slateLip, 10f, th.cornerCard).face;
-            return root;
-        }
-
-        RollingCounter StatTile(RectTransform parent, Vector2 pos, Icon icon, string caption, out TextMeshProUGUI text)
-        {
-            var th = UiTheme.Current;
-            var root = Card(parent, "Stat" + icon, new Vector2(0.5f, 1f), pos, new Vector2(400f, 150f), out var tile);
-            // Header like an upgrade tile: muted caption top-left, icon, then the big number.
-            var cap = UiKit.Label(tile, "Caption", caption, th.typeS, th.textMuted, TextAlignmentOptions.TopLeft);
-            cap.rectTransform.offsetMin = new Vector2(24f, 0f);
-            cap.rectTransform.offsetMax = new Vector2(-20f, -14f);
-            UiKit.Icon(tile, icon, new Vector2(0f, 0.5f), new Vector2(70f, -14f), 84f); // icons carry their own colors
-            text = UiKit.Label(tile, "Value", "0", th.statNumber, th.textMain, TextAlignmentOptions.MidlineRight);
-            text.rectTransform.offsetMax = new Vector2(-28f, -24f);
-            var rc = root.gameObject.AddComponent<RollingCounter>();
-            rc.text = text;
-            rc.punchTarget = text.transform;
-            rc.punchScale = 1.15f;
-            return rc;
         }
 
         /// <param name="onCollect">Called once with the reward multiplier (1, or 2 after a watched ad).</param>
@@ -182,6 +114,7 @@ namespace RecruitRush
             time = 0f;
             stage = 0;
             collecting = false;
+            rewardMult = 1;
 
             bool win = result.win;
             title.Text = win ? "VICTORY!" : "DEFEAT";
@@ -194,7 +127,7 @@ namespace RecruitRush
             kills.Set(0, true);
             survivors.transform.gameObject.SetActive(win);
             var killsRect = (RectTransform)kills.transform;
-            killsRect.anchoredPosition = new Vector2(win ? 206f : 0f, -100f);
+            killsRect.anchoredPosition = new Vector2(win ? killsRestX : 0f, killsRect.anchoredPosition.y);
 
             int shownReward = win ? result.reward : result.runCoins;
             rewardRow.gameObject.SetActive(shownReward > 0);
@@ -235,7 +168,7 @@ namespace RecruitRush
             if (stage == 1 && time > 0.7f)
             {
                 stage = 2;
-                reward.Set(info.win ? info.reward : info.runCoins);
+                reward.Set(info.win ? info.reward * rewardMult : info.runCoins);
                 if (info.win) Sfx.Pickup();
             }
             if (stage == 2 && time > 1.15f && info.win)
@@ -263,17 +196,22 @@ namespace RecruitRush
         void OnDouble()
         {
             if (collecting) return;
+            // Both buttons wait for the ad: collecting x1 while it loads would run the coin flight twice.
             doubleButton.button.interactable = false;
+            collect.button.interactable = false;
             RewardedAds.Show(ok =>
             {
+                if (!this || collecting) return; // the level was reloaded, or the reward is already collected
                 if (!ok)
                 {
                     doubleButton.button.interactable = true;
+                    collect.button.interactable = true;
                     return;
                 }
                 doubleButton.gameObject.SetActive(false);
-                reward.Set(info.reward * 2);
-                Collect(2);
+                rewardMult = 2;
+                reward.Set(info.reward * rewardMult);
+                Collect(rewardMult);
             });
         }
 

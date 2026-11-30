@@ -14,15 +14,15 @@ Where a file or class is named without a tag, it exists in the project.
 
 | # | Item | Status in the code |
 |---|---|---|
-| 1 | Value hierarchy: sand is the brightest surface | **Open.** Ground `Sand` = (0.90, 0.82, 0.66) `[code]`, brighter than the road `Asphalt` = (0.66, 0.67, 0.68) `[code]`. See §4. |
+| 1 | Value hierarchy: sand is the brightest surface | **Open.** Ground `M_World_Sand` = (0.90, 0.82, 0.66) `[code]`, brighter than the road `M_World_Asphalt` = (0.66, 0.67, 0.68) `[code]`. See §4. |
 | 2 | Haze over the track | **Partly fixed.** Fog is already 95-175 m `[code]`, not 45-120. Still wrong: fog end (175) is beyond the camera far clip (160) `[code]`; fog colour is cool (0.86, 0.92, 0.98) while the ground is warm; background is a blue `Sky` (0.62, 0.83, 1.0) `[code]`, so fog and background disagree. See §2-3. |
 | 3 | Flat lighting | **Open.** Sun 1.55, Trilight ambient, shadows 50 m `[code]`. Needs a device check. See §3. |
-| 4 | Three lane colours fight | **Fixed.** Lanes use one `LaneSlab` value (0.76, 0.76, 0.75) `[code]`; the WorldBuilder comment says meaning is carried by objects. |
-| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, ProjectSetup.cs:229-231]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
+| 4 | Three lane colours fight | **Fixed.** Lanes use one `M_World_LaneSlab` value (0.76, 0.76, 0.75) `[code]`; meaning is carried by objects. |
+| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, unit prefabs]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
 | 6 | Units float, no contact shadows | **Open.** Shadow distance 50, map 1024, one cascade, soft shadows off `[code, Mobile_RPAsset.asset]`. No blob shadows yet. |
-| 7 | Random scatter along the road | **Open.** `WorldBuilder.Decor()` still picks one of six props every 3-6 m `[code]`. |
+| 7 | Random scatter along the road | **Fixed.** `WorldBuilder.Decorate` lays out a field camp: fixed building positions, small props mixed between them `[code]`. See §5. |
 | 8 | Gates and crates are boxes with text | **Open.** `UpgradeCrate` has a number plate; gate icons and HP bars are `[new]`. |
-| 9 | Weak impact | **Partly fixed.** Bloom works (threshold 1.0, intensity 0.85) `[code, SceneLook.cs]`. Muzzle flashes capped at 12 per frame `[code, PlayerSquad.cs]`. Enemy hit flash exists (0.06 s) `[code, Enemy.cs]`. Still missing: knockback, shockwaves, a pooled debris set. |
+| 9 | Weak impact | **Partly fixed.** Bloom works (threshold 1.0, intensity 0.85) `[code, VP_Game.asset]`. Muzzle flashes capped at 12 per frame `[code, PlayerSquad.cs]`. Enemy hit flash exists (0.06 s) `[code, Enemy.cs]`. Still missing: knockback, shockwaves, a pooled debris set. |
 
 ---
 
@@ -32,32 +32,33 @@ Each topic has one owner. Do not set the same value in a second place.
 
 | Topic | Owner | Notes |
 |---|---|---|
-| Sky/background colour, fog, sun, ambient, grading | `Core/SceneLook.cs` (`Apply`, `Grade`) | Called at build time from `ProjectSetup.BuildScene` and at runtime from `GameManager.Start`. The values in `ProjectSetup.MakeVolumeProfile` (bloom 0.95, saturation 15, contrast 8) are only the first defaults and are overwritten by `SceneLook.Apply`. The old rule "overwrite MakeVolumeProfile" is obsolete: change values in `SceneLook`. |
+| Sky/background colour, fog, sun, ambient | `Scenes/Game.unity` (Lighting window, `Sun`, Main Camera) | `Core/SceneLook.cs` only supplies the defaults when `ProjectSetup` creates a new scene. |
+| Grading and bloom | `Data/VP_Game.asset` | `SceneLook.Grade` fills a new profile only; an existing one is never overwritten. |
 | Camera pose, zoom, shake | `Gameplay/CameraFollow.cs` | The camera pose from `ProjectSetup` (height 12.5, pitch 50) is replaced by `CameraFollow.Snap()`. |
 | Shadows, render scale, MSAA | `Settings/Mobile_RPAsset.asset` | |
-| Ground, road, lanes, walls, props, colours | `Gameplay/WorldBuilder.cs` constants | |
+| Ground, road, lanes, walls, props, colours | `Prefabs/World.prefab`, `Prefabs/Decor/`, `Materials/World/` | `Gameplay/WorldBuilder.cs` keeps the road width used by gameplay and lays out the roadside camp. |
 | Unit looks | `Prefabs/SoldierUnit`, `CommanderUnit`, `Enemy*`, `Boss*` | Model, size, gear and markers are set in the prefab. |
+| Interface | `Prefabs/UI/`, `Resources/UiTheme.asset` | See UI-HUD.md. |
 
 ---
 
 ## 2. Camera and horizon: one geometry
 
-The camera sits at squad + `(0, 27.5, -14.8) × zoom`, where `zoom = 1 + Radius × 0.02`, and looks 17 m ahead of the squad `[code, CameraFollow.cs]`. Vertical FOV is 55 `[code, ProjectSetup.cs:49]`.
+The camera sits at squad + `(0, 27.5, -14.8) × zoom`, where `zoom = 1 + Radius × 0.02`, and looks 17 m ahead of the squad `[code, CameraFollow.cs]`. Vertical FOV is 55 `[code, Main Camera in Game.unity]`.
 
 Derived at zoom 1 (check these on the device):
 
 - Pitch is about **41° down**.
 - The top screen ray is about **13° below the horizon**, so the horizon is never in frame. Do not steepen the pitch to hide it. It is not needed, and it would shrink the visible track.
 - Visible ground runs from about **11 m** to about **115 m** from the camera: roughly 4 m behind the squad to about 100 m ahead.
-- The road ends at world z = 85 and the ground at z = 115 `[code, WorldBuilder.Build: Road len 100 from z -15; Ground len 160 centred at z 35]`. The walls end near z ≈ 112 `[verify]`.
+- The road runs from world z = -40 to 140, the ground from -70 to 170 and the corridor walls end at 140 `[code, World.prefab]`.
 
-So the real horizon problem is the **road end and ground edge, which show in the top ~10% of the screen**. The earlier idea of a backdrop at 70-80 m is removed: at that distance it would sit in the middle of the playfield, behind the enemies.
+So the road end and the ground edge, which used to show at the top of the screen, are now beyond the visible range `[verify on the device]`. The earlier idea of a backdrop at 70-80 m stays removed: at that distance it would sit in the middle of the playfield, behind the enemies.
 
-Fix:
+Keep in mind:
 
-- Extend the Road, lanes, Ground and walls to **z ≥ 130 m** (world) `[preset]`. The edge then sits outside the frame.
 - Fog and background cover what is left (§3).
-- These numbers assume the squad stays near z = 0, which is what the `Scroller` design implies. **Confirm squad z in the scene** before tuning.
+- These numbers assume the squad stays near z = 0 while objects travel toward it. **Confirm squad z in the scene** before tuning.
 
 ---
 
@@ -65,19 +66,19 @@ Fix:
 
 One rule: **fog colour = background colour**, always, from one constant. The far ground then fades into exactly the background, so no seam and no horizon line.
 
-| Parameter | Owner | Code now `[code]` | Preset to test `[preset]` |
+| Parameter | Where in `Game.unity` | Now `[code]` | Preset to test `[preset]` |
 |---|---|---|---|
-| Fog start / end | `SceneLook.FogStart/FogEnd` | 95 / 175 m | **95 / 160 m** (end must not exceed far clip 160) |
-| Fog colour | `SceneLook.FogColor` | (0.86, 0.92, 0.98), cool | warm light `#D9C9A6` |
-| Background | `SceneLook.Sky` | (0.62, 0.83, 1.0), blue | **same value as fog colour** (one constant) |
-| Sun intensity | `SceneLook.SunIntensity` | 1.55 | 1.4-1.8 |
-| Sun colour / rotation | `SceneLook.SunColor`, `SunEuler` | (1, 0.95, 0.85); (55, -30, 0) | keep |
-| Sun shadow strength | `SceneLook.Apply` | 0.85 | keep |
-| Ambient sky / equator / ground | `SceneLook.Ambient*` | (0.74, 0.82, 0.96) / (0.70, 0.68, 0.63) / (0.42, 0.38, 0.32) | warmer, lower sky: `#8EA3C2` / `#857E72` / `#463D33`. Target: shade side 45-55% of lit side. |
+| Fog start / end | Lighting → Environment → Fog | 95 / 175 m | **95 / 160 m** (end must not exceed far clip 160) |
+| Fog colour | Lighting → Environment → Fog | (0.86, 0.92, 0.98), cool | warm light `#D9C9A6` |
+| Background | Main Camera → Background | (0.62, 0.83, 1.0), blue | **same value as fog colour** |
+| Sun intensity | `Sun` light | 1.55 | 1.4-1.8 |
+| Sun colour / rotation | `Sun` light | (1, 0.95, 0.85); (55, -30, 0) | keep |
+| Sun shadow strength | `Sun` light | 0.85 | keep |
+| Ambient sky / equator / ground | Lighting → Environment | (0.74, 0.82, 0.96) / (0.70, 0.68, 0.63) / (0.42, 0.38, 0.32) | warmer, lower sky: `#8EA3C2` / `#857E72` / `#463D33`. Target: shade side 45-55% of lit side. |
 
 Why the fog numbers: the top of the screen is about 115 m from the camera, so fog ending at 160 m (the far clip) still leaves the top about 30% tinted. Enemies spawned at 62 m in front of the squad are about 75 m from the camera, so start the fog at **≥ 80 m** to keep the fight zone clean.
 
-### Post-processing (`SceneLook.Grade`)
+### Post-processing (`Data/VP_Game.asset`)
 
 - Tonemapping Neutral `[code]`.
 - Bloom: threshold 1.0, intensity 0.85, scatter 0.6 `[code]`. Presets: intensity 0.5-0.85. Only HDR emissives should glow (tracers, muzzle flashes, gate rims), not white surfaces.
@@ -109,10 +110,10 @@ Why the fog numbers: the top of the screen is about 115 m from the camera, so fo
 
 | Role | Code now `[code]` | Preset `[preset]` |
 |---|---|---|
-| Ground near | `Sand` (0.90, 0.82, 0.66), V ≈ 90%: **brighter than the road, which breaks the rule** | `#8F7752` (V ≈ 57%); far field a step darker, e.g. `#7A6747` |
-| Road centre | `Asphalt` (0.66, 0.67, 0.68), light concrete | keep. Dark asphalt `#3B4048` is a test option if the squad does not read. |
-| Lane slabs | `LaneSlab` (0.76, 0.76, 0.75) | keep |
-| Props | `Olive`, `TentColor`, `SandBag`, `Metal`, `Rust` in WorldBuilder | keep; background palette, S ≤ 30%. No red or blue props. |
+| Ground near | `M_World_Sand` (0.90, 0.82, 0.66), V ≈ 90%: **brighter than the road, which breaks the rule** | `#8F7752` (V ≈ 57%); far field a step darker, e.g. `#7A6747` |
+| Road centre | `M_World_Asphalt` (0.66, 0.67, 0.68), light concrete | keep. Dark asphalt `#3B4048` is a test option if the squad does not read. |
+| Lane slabs | `M_World_LaneSlab` (0.76, 0.76, 0.75) | keep |
+| Props | prop materials in `Materials/World/` | keep; background palette, S ≤ 30%. No red or blue props. |
 | Squad uniform | model texture in `SoldierUnit` | olive, keep |
 | Squad helmet | model atlas in `SoldierUnit` | team blue `#2D8CFF` on helmets and shoulders, via a player atlas (§6) `[new]` |
 | Commander | gold marker in `CommanderUnit` (0.90, 0.72, 0.20) | keep gold; scale ×1.3 `[preset]` |
@@ -127,22 +128,23 @@ Avoid acid neon: emissives only on small elements, at HDR ×1.5-3, not ×5 and u
 
 ### Track
 
-Already in the code `[code, WorldBuilder.Build]`: road, lane slabs, white dashes every 3 m at the walls, concrete `Barrier` blocks along the walls, `WallEnd` posts. Keep these.
+Already in `World.prefab` `[code]`: road, lane slabs, white dashes every 3 m at the walls, concrete `Barrier` blocks along the walls, `WallEnd` posts. Keep these.
 
 Still to add `[new]`:
 
 - Yellow-black hazard stripe across the lane at the corridor entry.
-- Floor decals at the lane entrance (blue chevron with a soldier icon on the left, gold with a crate on the right). Use existing `Art` helpers; do not add a new system for this.
+- Floor decals at the lane entrance (blue chevron with a soldier icon on the left, gold with a crate on the right). Add them to `World.prefab`; do not add a new system for this.
 
-### Surroundings: fixed bays instead of `Decor()`
+### Surroundings: field camp
 
-`WorldBuilder.Decor()` is random `[code]`. Replace it with fixed bays `[new]`:
+`WorldBuilder.Decorate(level)` `[code]`. The combat camera on a tall phone sees only |x| < 12 at z = 25 and < 20 at z = 68, so everything hugs the barriers.
 
-- Bay positions: `z = MinZ + k × 15`, with `MinZ = -15` `[code]`. 15 divides the `Scroller` period of 90 `[code]`, so each period has 6 bays.
-- Side alternates by `k % 2`. Keep the `rng` only for small variations (rotation ±10°, barrel count).
-- Bay types: A sandbags + barrels + crates (≤ 1.2 m); B tent with camo net; C a neat row of 3 hedgehogs; D watchtower every 45 m, at least 10 m from the road.
-- Continuous sandbag berm 0.6 m high along the road `[new]`.
-- Props are added to the `Scroller` the same way `Decor()` does now (`scroller.Add`).
+- Buildings: `DecorCampTower` and `DecorCampBarracks`, six per side at fixed positions along the whole road (`WorldBuilder.Camp`), each moved up to 1.5 m. A building on one side faces a gap with props on the other, so the two stay mixed at every distance. Even levels swap the sides.
+- Between them: crates, tyres, rocks, a brick and a log, dealt from a shuffled deck so they never pile up by kind. Weights and sizes are set on `World.prefab` (`Props`). A few rocks farther out (`Far Rocks`).
+- The nearest edge of any object stays at |x| ≥ 11.15 `[code]`; the barriers reach 11.13.
+- No mountains: tried and rejected.
+- The old `DecorCrates`, `DecorSandbags`, `DecorBarrels`, `DecorTent`, `DecorHedgehog` and `DecorTower` prefabs are no longer used.
+- **Not in the repository:** the small props use meshes from two free Asset Store packs, "LowPoly Environment Pack" (k0rveen) and "Lowpoly Wasteland Props" (Evgenia), and muted crate, tyre and brick textures in `Assets/Lowpoly_Wasteland_Props/RecruitRush/`. Without those folders the camp buildings show and the small props are invisible.
 
 Nothing red or blue in the surroundings: those colours belong to gameplay.
 
@@ -155,12 +157,12 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 - **Team colour** on helmets and shoulders via a player atlas `[new]`. First check whether the player and enemy prefabs share a material. If they do, split them so the player's material can change without touching enemies.
 - **Ground disc** under the squad, sized from `PlayerSquad.Radius` (which `CameraFollow` already reads) `[new decal]`. `Formation.Radius(n, spacing)` in `Core/Rules.cs` is the formula used by the layout.
 - **Rim light** for player units needs a custom shader `[new, Stage 4]`.
-- **Commander**: already has a gold helmet in the fallback. With prefabs, it needs its own material `[new]`.
+- **Commander**: has a gold marker in `CommanderUnit`; its own uniform material is `[new]`.
 
 ### Gates
 
 - `ShootableGate` (panel, posts, number) and `MultiplierGate` (gold ×2) exist `[code]`.
-- `ArchKit.cs` already has an `Arch` class. Check it before building a new arch silhouette.
+- Gate arches are meshes in the gate prefabs (`ArchView`; `ArchKit.cs` rebuilds them for another width). Check them before building a new silhouette.
 - Proposed additions `[new]`: chevron beam, fill bar, rim glow at HDR ×1.5-1.8, flip and shatter states. Keep the panels opaque.
 - Multiplier gates must differ by shape, not only by digit.
 
@@ -172,12 +174,12 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 
 ### Enemies
 
-`EnemyKind` already has `Grunt, Runner, Heavy, Rifleman, Kamikaze, Shield, Grenadier` `[code, Enemy.cs:6]`. Bosses are `BossTank`, `BossHelicopter`, `BossJuggernaut`. Also `Turret`, `Apc`, `Drone`.
+`EnemyKind` already has `Grunt, Runner, Heavy, Rifleman, Kamikaze, Shield, Grenadier` `[code, Enemy.cs]`. Bosses are `BossTank`, `BossHelicopter`, `BossJuggernaut`. Also `Turret`, `Apc`, `Drone`.
 
 | Kind | Exists | Readability proposal |
 |---|---|---|
 | Runner | `EnemyKind.Runner` | short dust trail `[new]` |
-| Rifleman | `EnemyKind.Rifleman`; a laser line exists in `Enemy` `[code, ~line 344]` | telegraph: ▲ marker over the head, laser for 0.4 s before firing `[preset]` |
+| Rifleman | `EnemyKind.Rifleman`; a laser line exists in `Enemy` `[code]` | telegraph: ▲ marker over the head, laser for 0.4 s before firing `[preset]` |
 | Heavy | `EnemyKind.Heavy`; armour: damage - armour, min 35% `[code]` | scale ×1.4 `[preset]`; use the existing `HitSpark` colour for armour sparks |
 | Shield | `EnemyKind.Shield`, `shieldHp`, `HitShield`/`BreakShield`, shield bar `[code]` | grey ping sparks on shield hits `[new]` |
 | Turret | `Turret` class | barrel light `[new]` |
@@ -204,7 +206,7 @@ Rule: many small, short, bright accents. Heavy effects (hitstop, screen flash) o
 ### Destruction
 
 - **Debris**: `ExplosionFX.Spawn` creates a new `Art.Box` for each piece and does not pool `[code]`. A pooled set `[new]`.
-- **Ground decals**: `GroundSplat` (`Gameplay/Juice.cs`) is already spawned on enemy death `[code, Enemy.cs:414]`. Reuse it for scorch marks before creating a new decal.
+- **Ground decals**: `GroundSplat` (`Gameplay/Juice.cs`) is already spawned on enemy death `[code, Enemy.cs]`. Reuse it for scorch marks before creating a new decal.
 - **Shockwave ring**: `[new]`, a flat ring decal scaled 0 → 3 m with fade over 0.3 s `[preset]`.
 - **Hitstop**: none exists `[code]`. See §8 for the rules; there is a conflict with `GameManager.SlowMotion` (below).
 
@@ -226,7 +228,7 @@ The `[code]` rows are the current values. The `[preset]` rows are proposed limit
 | Shots per frame | 40 | `[code]` `PlayerSquad.Shoot` |
 | Muzzle flashes per frame | 12 | `[code]` |
 | Sparks per event | 5 / 20 (upgrade) / 2 (crate hit) | `[code]` |
-| Particles per system | 2500 | `[code]` `Fx.Make` (`maxParticles`). There are four systems (sparks, flash, fire, smoke). |
+| Particles per system | 2500 | `[code]` `Fx.prefab` (Max Particles). There are four systems (sparks, flash, fire, smoke). |
 | Active tracers | no cap today | `[preset]` 120. Beyond it skip the visual only, keep the damage. |
 | Damage numbers | one per target per 0.3 s; 18 active, +8 buffer | `[code]` `UiTheme.damageInterval`, `damageMaxActive`, `WorldText.Spawn` |
 | Callouts on screen | no cap today | `[preset]` 3; drop the oldest. Lifetime 1.15 s `[code]`. |
@@ -253,18 +255,17 @@ Order is "most effect for least work". File and class names are the existing one
 
 | What | Where |
 |---|---|
-| Fog end ≤ far clip; background = fog colour (one constant); warm fog; warm vignette | `Core/SceneLook.cs` |
+| Fog end ≤ far clip; background = fog colour; warm fog; warm vignette | `Scenes/Game.unity`, `Data/VP_Game.asset` |
 | Shadow distance and map | `Settings/Mobile_RPAsset.asset` |
-| Darker ground; extend road, lanes, ground and walls to z ≥ 130 | `Gameplay/WorldBuilder.cs` |
-| Fixed bays, sandbag berm, replace `Decor()` `[new]` | `Gameplay/WorldBuilder.cs` |
+| Darker ground | `Materials/World/` |
 
 ### Stage 2: silhouettes and objects (2-3 days)
 
 | What | Where |
 |---|---|
-| Player atlas with blue helmets; split materials; commander material `[new]` | `Core/Art.cs` (`UnitFactory`), `Gameplay/PlayerSquad.cs` |
+| Player atlas with blue helmets; split materials; commander material `[new]` | unit prefabs, `Materials/Units/` |
 | Squad ground disc `[new]` | `Gameplay/PlayerSquad.cs` |
-| Blob shadows `[new]` | `Core/Art.cs` (`UnitFactory.Model`), `Gameplay/Enemy.cs` |
+| Blob shadows `[new]` | unit prefabs, `Gameplay/Enemy.cs` |
 | Gate beam, fill bar, rim `[new]` | `Gameplay/ShootableGate.cs` (check `ArchKit.cs` first) |
 | Crate icon faces, HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/UpgradeCrate*.prefab` |
 | Enemy readability: rifleman marker, heavy scale, shield sparks | `Gameplay/Enemy.cs` |
@@ -304,4 +305,4 @@ Order is "most effect for least work". File and class names are the existing one
 - No glassy translucent gates, no neon outlines around everything, no fog for "atmosphere" in the play area.
 - Do not paint whole lanes in gameplay colours. Colour belongs to objects.
 - Do not add detail to the background. The less there is beside the road, the better the road reads.
-- Do not set fog or background values anywhere except `SceneLook`.
+- Do not set fog or background values anywhere except `Game.unity`.

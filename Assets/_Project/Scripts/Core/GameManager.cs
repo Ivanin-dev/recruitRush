@@ -59,7 +59,7 @@ namespace RecruitRush
         {
             int fails = PlayerPrefs.GetInt(FailsLevelKey, 0) == Level ? PlayerPrefs.GetInt(FailsKey, 0) : 0;
             Config = LevelConfig.For(Level, fails);
-            WorldBuilder.Decorate(new System.Random(Level * 7919 + 1));
+            WorldBuilder.Decorate(Level);
 
             var field = new GameObject("Field").transform;
             Tracers = Tracers.Create(field);

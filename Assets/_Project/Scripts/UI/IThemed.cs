@@ -12,7 +12,7 @@ namespace RecruitRush
     public enum ThemeColor
     {
         SlateFace, SlateLip, SlateTrack, TextMain, TextMuted, Blue, BlueDark, Green, GreenDark, Red, RedDark,
-        Gold, GoldDark, GoldText, Edge
+        Gold, GoldDark, GoldText, Edge, Dim
     }
 
     public static class Themes
@@ -33,6 +33,7 @@ namespace RecruitRush
             ThemeColor.Gold => t.gold,
             ThemeColor.GoldDark => t.goldDark,
             ThemeColor.GoldText => t.goldText,
+            ThemeColor.Dim => t.dim,
             _ => t.edge
         };
 

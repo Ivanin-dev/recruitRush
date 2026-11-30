@@ -50,3 +50,10 @@ Thumbs.db
 
 # Android native build temp
 /.utmp/
+
+# Asset Store packs: not published while the repository is public.
+# Keep these at the end, after the rule that re-includes .meta files.
+/Assets/LowPoly Environment Pack/
+/Assets/LowPoly Environment Pack.meta
+/Assets/Lowpoly_Wasteland_Props/
+/Assets/Lowpoly_Wasteland_Props.meta

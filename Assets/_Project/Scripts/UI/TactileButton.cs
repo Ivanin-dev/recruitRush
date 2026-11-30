@@ -17,59 +17,29 @@ namespace RecruitRush
         public RectTransform body, content;
         public TextMeshProUGUI label;
         public Pulse pulse;
-        [Tooltip("Buttons saved in a prefab take these colours from the theme.")]
+        [Tooltip("Face and lip take the theme colours below (they win over ThemeGraphic on those two). " +
+                 "Off: the colours saved in the prefab stay.")]
         public bool themed;
         public ThemeColor faceColor = ThemeColor.SlateFace, lipColor = ThemeColor.SlateLip;
         Color face, lip;
-        bool interactable = true;
+        bool interactable = true, coloured;
+
+        /// <summary>The references a button saved in a prefab needs at runtime.</summary>
+        public bool IsWired => button && block.face && block.faceImage && block.lipImage && body && content && pulse;
 
         public void ApplyTheme(UiTheme t)
         {
             if (!themed) return;
             face = t.Get(faceColor);
             lip = t.Get(lipColor);
-        }
-
-        public static TactileButton Create(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size,
-            Color face, Color lip, string text, float fontSize, Action onClick, float lipHeight = -1f, float corner = -1f)
-        {
-            var th = UiTheme.Current;
-            if (lipHeight < 0f) lipHeight = th.buttonLip;
-            var root = UiKit.Rect(parent, name, anchor, new Vector2(0.5f, 0.5f), pos, size);
-            // Invisible, stable hit area (the face moves when pressed) that also covers the lip.
-            var hit = root.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            hit.raycastTarget = true;
-
-            var body = UiKit.Stretch(root, "Body");
-            var b = root.gameObject.AddComponent<TactileButton>();
-            b.block = UiKit.Lipped(body, "Block", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size, face, lip, lipHeight, corner);
-            b.body = body;
-            b.content = UiKit.Stretch(b.block.face, "Content");
-            if (!string.IsNullOrEmpty(text)) b.label = UiKit.Label(b.content, "Label", text, fontSize, th.textMain);
-            b.face = face;
-            b.lip = lip;
-
-            b.button = root.gameObject.AddComponent<Button>();
-            b.button.transition = Selectable.Transition.None;
-            b.button.targetGraphic = hit;
-            if (onClick != null) b.button.onClick.AddListener(() => onClick());
-
-            var press = root.gameObject.AddComponent<PressFeedback>();
-            press.face = b.block.face;
-            press.faceDrop = lipHeight * th.pressSink;
-
-            b.pulse = body.gameObject.AddComponent<Pulse>();
-            b.pulse.amplitude = th.affordPulseAmp;
-            b.pulse.speed = th.affordPulseSpeed;
-            b.pulse.enabled = false;
-            return b;
+            coloured = true;
         }
 
         public void SetColors(Color faceColor, Color lipColor)
         {
             face = faceColor;
             lip = lipColor;
+            coloured = true;
             Refresh();
         }
 
@@ -104,6 +74,7 @@ namespace RecruitRush
 
         void Refresh()
         {
+            if (!coloured) return;
             var th = UiTheme.Current;
             Color l = interactable ? lip : th.slateLip;
             block.SetColors(interactable ? face : th.slateFace, l);
