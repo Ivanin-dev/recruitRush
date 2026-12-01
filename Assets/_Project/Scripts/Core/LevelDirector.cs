@@ -158,22 +158,35 @@ namespace RecruitRush
             return LevelMod.None;
         }
 
+        /// <summary>
+        /// Up to this level the fixed floors (enemy, crate, barricade, turret and boss HP, boss kills per hit, and the
+        /// damage a gate needs per +1) grow at full rate, after it at <see cref="LateFloorRate"/>: permanent upgrades
+        /// grow much slower than a straight line, so full-rate floors would outrun them.
+        /// </summary>
+        public const int FullFloorLevels = 25;
+        const float LateFloorRate = 1f / 3f;
+
+        /// <summary>Levels' worth of floor growth at <paramref name="level"/> (0 on level 1).</summary>
+        static float FloorSteps(int level) =>
+            Mathf.Min(level, FullFloorLevels) - 1 + Mathf.Max(0, level - FullFloorLevels) * LateFloorRate;
+
         public static LevelConfig For(int level, int fails = 0)
         {
             float k = level - 1;
+            float floor = FloorSteps(level);
             var c = new LevelConfig
             {
                 level = level,
                 fails = fails,
-                enemyHp = 0.8f + k * 0.15f,
+                enemyHp = 0.8f + floor * 0.15f,
                 enemyRunSpeed = 2.5f + Mathf.Min(k * 0.1f, 1.5f),
-                crateBaseHp = 15f * (1f + k * 0.25f),
-                leftBarricadeHp = 6f * (1f + k * 0.3f),
-                rightBarricadeHp = 30f * (1f + k * 0.3f),
-                turretHp = 120f * (1f + k * 0.35f),
+                crateBaseHp = 15f * (1f + floor * 0.25f),
+                leftBarricadeHp = 6f * (1f + floor * 0.3f),
+                rightBarricadeHp = 30f * (1f + floor * 0.3f),
+                turretHp = 120f * (1f + floor * 0.35f),
                 // Gentler start now that squads stay small; the DPS floor (BossSeconds) keeps strong squads honest later.
-                bossHp = Mathf.Round(1600f * (1f + k * 0.42f) / 10f) * 10f,
-                bossKills = 1 + level / 2,
+                bossHp = Mathf.Round(1600f * (1f + floor * 0.42f) / 10f) * 10f,
+                bossKills = 1 + ((int)floor + 1) / 2,
             };
 
             c.type = TypeFor(level);

@@ -282,7 +282,7 @@ namespace RecruitRush
 
         static readonly string[] Tips =
         {
-            "Shoot the crates on the right: they add soldiers and upgrades",
+            "Shoot the cages and pallets on the right: soldiers and upgrades",
             "Break the left barricade first to start growing early",
             "Armored enemies shrug off weak guns: grab DAMAGE upgrades",
             "Shoot a gate until it turns blue before standing under it",

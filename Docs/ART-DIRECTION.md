@@ -21,7 +21,7 @@ Where a file or class is named without a tag, it exists in the project.
 | 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, unit prefabs]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
 | 6 | Units float, no contact shadows | **Open.** Shadow distance 50, map 1024, one cascade, soft shadows off `[code, Mobile_RPAsset.asset]`. No blob shadows yet. |
 | 7 | Random scatter along the road | **Fixed.** `WorldBuilder.Decorate` lays out a field camp: fixed building positions, small props mixed between them `[code]`. See §5. |
-| 8 | Gates and crates are boxes with text | **Open.** `UpgradeCrate` has a number plate; gate icons and HP bars are `[new]`. |
+| 8 | Gates and crates are boxes with text | **Partly fixed.** The right lane is a prisoner cage and strapped upgrade loads (§6). Gate icons and HP bars are `[new]`. |
 | 9 | Weak impact | **Partly fixed.** Bloom works (threshold 1.0, intensity 0.85) `[code, VP_Game.asset]`. Muzzle flashes capped at 12 per frame `[code, PlayerSquad.cs]`. Enemy hit flash exists (0.06 s) `[code, Enemy.cs]`. Still missing: knockback, shockwaves, a pooled debris set. |
 
 ---
@@ -172,7 +172,7 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 
 - The battle camera looks from behind and above: head gear, shoulders and back carry the difference. Tall head gear hides the uniform, keep it low.
 - A skin switches shared meshes and one shared material (`SoldierView.Wear`); at most one added mesh on a soldier's back (about 150 triangles), up to 600 on the commander. No emission; only small dull brass, because gold means reward.
-- Only `SoldierUnit` and `CommanderUnit` are dressed (recruits on the road and on crates too). Enemies and `trooperUnit` never are; the build check enforces it.
+- Only `SoldierUnit` and `CommanderUnit` are dressed (recruits on the road and in cages too). Enemies and `trooperUnit` never are; the build check enforces it.
 
 ### Gates
 
@@ -183,7 +183,7 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 
 ### Crates and destructibles
 
-- `UpgradeCrate` (in `UpgradeCrate.cs`) already has an HP plate with a number `[code]`. Icon faces and a thin HP bar are `[new]`.
+- Right lane (`UpgradeCrate`) `[code]`: soldiers are prisoners in an iron cage cart with an open top; an upgrade is the thing itself strapped to a pallet (rotary gun, giant cartridges, generator with a bolt). Three damage stages, below 2/3 and 1/3 of the HP. A front sign with a blue or green rim that flares on hits, and a floating plate: reward and HP are both large. Blue and green stay accents; no boxes with text. Meshes and the prefabs' look are built by `Scripts/Editor/Lane/` (menu `Recruit Rush/Lane/Build Right Lane Objects`); approved by the user. A thin HP bar is `[new]`.
 - `ExplosiveBarrel`: bright red body with a glowing cap. Read-out at a distance `[new colour pass]`.
 - `Barricade`: 3 damage stages at 66% and 33% of HP `[new]`. Its `hp` field exists `[code]`.
 
@@ -282,7 +282,7 @@ Order is "most effect for least work". File and class names are the existing one
 | Squad ground disc `[new]` | `Gameplay/PlayerSquad.cs` |
 | Blob shadows `[new]` | unit prefabs, `Gameplay/Enemy.cs` |
 | Gate beam, fill bar, rim `[new]` | `Gameplay/ShootableGate.cs` (check `ArchKit.cs` first) |
-| Crate icon faces, HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/UpgradeCrate*.prefab` |
+| Right lane HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/UpgradeCrate*.prefab` |
 | Enemy readability: rifleman marker, heavy scale, shield sparks | `Gameplay/Enemy.cs` |
 | Barrel colour, barricade stages | `Gameplay/ExplosiveBarrel.cs`, `Gameplay/Barricade.cs` |
 
