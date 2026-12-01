@@ -23,7 +23,7 @@ namespace RecruitRush
 
         [Tooltip("Shared by every unit wearing the skin (no per-unit copies). Empty = the prefab's material.")]
         public Material material;
-        [Tooltip("Squad soldiers, and the recruits waiting on the road or on crates.")]
+        [Tooltip("Squad soldiers, and the recruits waiting on the road or in cages.")]
         public Look soldier;
         public Look commander;
 

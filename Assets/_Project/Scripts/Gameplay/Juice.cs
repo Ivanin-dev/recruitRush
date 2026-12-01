@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RecruitRush
 {
     /// <summary>
-    /// A freed recruit (e.g. riding a soldier crate) hopping over to the squad in a short arc, then vanishing into it
+    /// A freed recruit (e.g. out of a broken cage) hopping over to the squad in a short arc, then vanishing into it
     /// with a collect flash. Purely visual: the head count is applied by whoever freed it.
     /// </summary>
     public class JoinSquad : MonoBehaviour
