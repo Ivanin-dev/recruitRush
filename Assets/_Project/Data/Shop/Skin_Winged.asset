@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2873ea11232a7da45894f8f56eccdaa4, type: 3}
+  m_Name: Skin_Winged
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.SkinDef
+  id: skin_winged
+  title: Winged Hussar
+  price: 2000
+  unlockLevel: 30
+  icon: {fileID: 21300000, guid: b7fd498f0268e1d4d83dcf1252a754bf, type: 3}
+  material: {fileID: 2100000, guid: b62ababc4f993784f82e33b425a84506, type: 2}
+  soldier:
+    head: {fileID: 4300000, guid: fc05b5fa37a77e04da6c60427e4ef5d9, type: 2}
+    headExtra: {fileID: 0}
+    back: {fileID: 4300000, guid: 7565dabf8b1a1664497e82622dc6a44c, type: 2}
+  commander:
+    head: {fileID: 4300000, guid: 81fba1b7d5a138c4fb266854d38cc096, type: 2}
+    headExtra: {fileID: 0}
+    back: {fileID: 4300000, guid: cf4c2cfded3a4d844a9b91d5fb3d720c, type: 2}

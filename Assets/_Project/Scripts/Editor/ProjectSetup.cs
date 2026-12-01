@@ -72,6 +72,9 @@ namespace RecruitRush.EditorTools
             if (!game || !game.assets) throw new Exception(ScenePath + ": GameManager or its Assets reference is missing");
             if (!Camera.main) throw new Exception(ScenePath + ": no camera tagged MainCamera");
             CheckObjectPrefabs(game.assets);
+            if (!game.assets.catalog || !game.assets.catalog.IsValid)
+                throw new Exception("GameAssets.catalog: the shop catalog is missing, has a lost or duplicate item, or no free base item");
+            CheckMaps(game.assets.catalog);
             var fx = UnityEngine.Object.FindAnyObjectByType<Fx>();
             if (!fx || !fx.IsWired) throw new Exception(ScenePath + ": Fx prefab or one of its particle systems is missing");
             var world = UnityEngine.Object.FindAnyObjectByType<WorldBuilder>();
@@ -129,6 +132,49 @@ namespace RecruitRush.EditorTools
                     throw new Exception($"GameAssets.{f.Name}: the prefab or one of its parts is missing");
                 if (prefab is Enemy enemy && !f.Name.Equals("enemy" + enemy.PrefabKind, StringComparison.Ordinal))
                     throw new Exception($"GameAssets.{f.Name}: holds the {enemy.PrefabKind} prefab");
+                CheckSkinRoles((Component)prefab, f.Name);
+            }
+        }
+
+        /// <summary>Only the player's two units wear shop skins; an enemy in the squad's uniform would read as a friend.</summary>
+        static void CheckSkinRoles(Component prefab, string slot)
+        {
+            var expected = slot == nameof(GameAssets.soldierUnit) ? SoldierView.Wears.Soldier
+                : slot == nameof(GameAssets.commanderUnit) ? SoldierView.Wears.Commander
+                : SoldierView.Wears.Nothing;
+            foreach (var unit in prefab.GetComponentsInChildren<SoldierView>(true))
+                if (unit.Role != expected)
+                    throw new Exception($"GameAssets.{slot}: {unit.name} wears {unit.Role}, expected {expected}");
+        }
+
+        /// <summary>
+        /// A map's own prefabs and material swaps must be whole: an empty field silently shows the camp, so a lost
+        /// reference would sell the player the map they already have.
+        /// </summary>
+        static void CheckMaps(ShopCatalog catalog)
+        {
+            foreach (var map in catalog.maps)
+            {
+                void Require(bool ok, string what)
+                {
+                    if (!ok) throw new Exception($"{map.name}: {what}");
+                }
+
+                var props = map.props ?? Array.Empty<WorldBuilder.Prop>();
+                var rocks = map.farRocks ?? Array.Empty<GameObject>();
+                var swaps = map.materials ?? Array.Empty<MapDef.MaterialSwap>();
+                Require(props.All(p => p != null && p.prefab) && rocks.All(r => r), "a scatter prefab is missing");
+                foreach (var prefab in new[] { map.tower, map.barracks }.Concat(props.Select(p => p.prefab)).Concat(rocks))
+                    if (prefab)
+                        Require(prefab.GetComponentsInChildren<MeshFilter>(true).All(f => f.sharedMesh) &&
+                                prefab.GetComponentsInChildren<MeshRenderer>(true).All(r => PrefabParts.All(r.sharedMaterials)),
+                            $"{prefab.name} has lost a mesh or a material");
+                Require(swaps.All(s => s.from && s.to), "a material swap is incomplete");
+                if (map == catalog.maps[0]) continue; // the camp: empty by design
+                Require(map.icon, "no shop icon");
+                if (map.id == "map_airfield")
+                    Require(map.tower && map.barracks && props.Length > 0 && rocks.Length > 0 && swaps.Length > 0,
+                        "a building, the scatter or the ground materials are not assigned");
             }
         }
 

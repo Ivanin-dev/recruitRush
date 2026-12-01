@@ -20,6 +20,7 @@ namespace RecruitRush
         RectTransform root, safe;
         LobbyView lobby;
         ResultView result;
+        ShopView shop; // null when its prefab is missing or incomplete
         PauseView pause;
         int coins;
 
@@ -52,8 +53,10 @@ namespace RecruitRush
             safe.gameObject.AddComponent<SafeArea>();
 
             Hud = HudView.Create(safe, root, OpenPause);
-            lobby = LobbyView.Create(safe, root, Hud.Coins, OnPlay, OnBuy, OpenSettings);
+            lobby = LobbyView.Create(safe, root, Hud.Coins, OnPlay, OnBuy, OpenSettings,
+                ShopView.CanCreate ? OpenShop : null);
             result = ResultView.Create(safe, root, Hud.Coins);
+            shop = ShopView.Create(safe, root, Hud.Coins, CloseShop, () => SetCoins(MetaProgress.Coins, false));
             pause = PauseView.Create(safe, ClosePause, () =>
             {
                 ClosePause();
@@ -127,22 +130,58 @@ namespace RecruitRush
         Action onPlay;
         Func<MetaUpgrade, bool> onBuy;
 
+        int lobbyLevel;
+        string lobbyTag;
+
         /// <param name="tag">Level scenario caption shown under PLAY (e.g. "HORDE - SPRINT"); null for plain levels.</param>
         public void ShowLobby(int level, Action play, Func<MetaUpgrade, bool> buy, string tag = null)
         {
             onPlay = play;
             onBuy = buy;
+            lobbyLevel = level;
+            lobbyTag = tag;
             Hud.SetCombatVisible(false);
             lobby.Show(level, tag);
         }
 
         public void HideLobby()
         {
+            if (shop && shop.gameObject.activeSelf) // a run started from under the shop
+            {
+                shop.Close();
+                SetWorldUiVisible(true);
+            }
             lobby.Hide();
             Hud.SetCombatVisible(true);
         }
 
         public bool LobbyVisible => lobby.Visible;
+
+        // ---------------- Shop ----------------
+
+        public bool ShopVisible => shop && shop.Visible;
+
+        void OpenShop()
+        {
+            if (Paused || !shop || !lobby.Visible || result.gameObject.activeSelf) return;
+            lobby.Hide();
+            SetWorldUiVisible(false);
+            shop.Show(lobbyLevel);
+        }
+
+        void CloseShop()
+        {
+            if (!ShopVisible) return;
+            shop.Hide();
+            lobby.Show(lobbyLevel, lobbyTag, 0.3f);
+            SetWorldUiVisible(true);
+        }
+
+        /// <summary>Redraws the open shop after coins or purchases changed outside it.</summary>
+        public void RefreshShop()
+        {
+            if (shop) shop.Refresh();
+        }
 
         void OnPlay() => onPlay?.Invoke();
 

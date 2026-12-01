@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f346f8a2b654564eafd37a599ff29d6, type: 3}
+  m_Name: ShopCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.ShopCatalog
+  skins:
+  - {fileID: 11400000, guid: bbaa1572b52c7114aa22af4953332204, type: 2}
+  - {fileID: 11400000, guid: eb53c23a60e401b4894cffd756a1ddaa, type: 2}
+  - {fileID: 11400000, guid: 66750602fd1125a41b61f9b654cffcf7, type: 2}
+  - {fileID: 11400000, guid: ebd86cebe4a752648ba9076a7a20927c, type: 2}
+  maps:
+  - {fileID: 11400000, guid: 1818f0dc2e29e9a4f9ed835323d24ea6, type: 2}
+  - {fileID: 11400000, guid: f58f0f60a2381cc4dab0c19e80953bec, type: 2}

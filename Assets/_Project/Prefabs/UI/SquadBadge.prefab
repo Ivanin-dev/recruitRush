@@ -367,7 +367,7 @@ MonoBehaviour:
   baseWidth: 150
   digitWidth: 56
   armyGrowth: 0.45
-  height: 1.6
+  height: 2.9
   heightPerRadius: 0.15
   lossShake: 10
   flashSeconds: 0.4

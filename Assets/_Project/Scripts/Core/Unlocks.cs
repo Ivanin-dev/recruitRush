@@ -29,6 +29,9 @@ namespace RecruitRush
         public const int DamageUpgrade = 3;
         public const int RateUpgrade = 5;
 
+        /// <summary>The SHOP button appears in the lobby.</summary>
+        public const int Shop = 3;
+
         public static int UpgradeLevel(MetaUpgrade u) => u switch
         {
             MetaUpgrade.Damage => DamageUpgrade,

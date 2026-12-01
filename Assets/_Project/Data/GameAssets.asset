@@ -62,4 +62,7 @@ MonoBehaviour:
   lobby: {fileID: 7427261003031361035, guid: 50a84c8228ebca14c8a82b9efd85c9a0, type: 3}
   squadBadge: {fileID: 8404194521684264907, guid: a79c86d70d26f734c9f44b23ab3f885c, type: 3}
   worldText: {fileID: 5359504028432408893, guid: d9e38b57ce4932a499d22adb4c21549f, type: 3}
+  shop: {fileID: 4930954846354385870, guid: 9761783c5585011478fb0b1dedf5d0bb, type: 3}
+  shopStage: {fileID: 6449954041730890203, guid: 83873de3eef3ddc4aa79bb197f68925e, type: 3}
   shooterAnimator: {fileID: 9100000, guid: ea8fd072e7d10ab4aae165ecb726d798, type: 2}
+  catalog: {fileID: 11400000, guid: bca916edfd8016743abaf860b29e4b29, type: 2}

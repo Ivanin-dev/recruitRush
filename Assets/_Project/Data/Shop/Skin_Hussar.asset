@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2873ea11232a7da45894f8f56eccdaa4, type: 3}
+  m_Name: Skin_Hussar
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.SkinDef
+  id: skin_hussar
+  title: Hussar
+  price: 1000
+  unlockLevel: 15
+  icon: {fileID: 21300000, guid: b3f5bcd9236e06342a18a4d13b272f58, type: 3}
+  material: {fileID: 2100000, guid: 035aa9faaf4aa424da409af9645c0c53, type: 2}
+  soldier:
+    head: {fileID: 4300000, guid: a18d63f625a9847498b5140a2298846a, type: 2}
+    headExtra: {fileID: 0}
+    back: {fileID: 4300000, guid: a4b671ed93811014888f000a16daa8f3, type: 2}
+  commander:
+    head: {fileID: 4300000, guid: d3a00fc5014678545bbf1abaa4ee5a2a, type: 2}
+    headExtra: {fileID: 0}
+    back: {fileID: 4300000, guid: 8c3d9ce31ad1ae1448dd8dd76c8690e9, type: 2}

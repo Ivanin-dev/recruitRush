@@ -45,6 +45,7 @@ namespace RecruitRush
             Application.targetFrameRate = 60;
             Time.timeScale = 1f;
             Art.Init(assets);
+            Cosmetics.Init(assets.catalog);
             Sfx.Init();
             Level = Mathf.Max(1, PlayerPrefs.GetInt(LevelKey, 1));
             if (int.TryParse(CommandLine.Value("-level"), out int forced)) Level = Mathf.Max(1, forced);
@@ -128,6 +129,7 @@ namespace RecruitRush
         public void Begin()
         {
             if (Current != State.Ready) return;
+            Cosmetics.Revert(); // a run never starts in a look that is only being tried on
             Current = State.Playing;
             Squad.Firing = true;
             UI.HideLobby();

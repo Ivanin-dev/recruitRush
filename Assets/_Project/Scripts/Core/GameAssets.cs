@@ -66,8 +66,14 @@ namespace RecruitRush
         public LobbyView lobby;
         public SquadBadge squadBadge;
         public WorldText worldText;
+        public ShopView shop;
+        public ShopStage shopStage;
 
         [Header("Soldier animation (the models are set in the unit prefabs)")]
         public RuntimeAnimatorController shooterAnimator;   // stands and fires
+
+        [Header("Shop")]
+        [Tooltip("Skins and maps on sale (Data/Shop).")]
+        public ShopCatalog catalog;
     }
 }
