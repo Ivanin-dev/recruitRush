@@ -22,6 +22,7 @@ namespace RecruitRush
         bool done;
 
         public bool IsWired => arch && arch.IsWired && label;
+        public ArchView Arch => arch;
 
         /// <param name="divide">Red "/N" gate (march only): divides the squad instead.</param>
         public static MultiplierGate Spawn(Transform parent, Vector3 pos, float width, int factor, PlayerSquad squad, bool divide = false)
@@ -54,14 +55,14 @@ namespace RecruitRush
                 if (p.z < sp.z - 8f) Destroy(gameObject);
                 return;
             }
-            if (p.z > sp.z) return;
+            if (arch.Leaving || p.z > sp.z) return; // Leaving here: the other gate of the pair was taken
             done = true;
             if (Mathf.Abs(sp.x - p.x) < halfWidth + squad.Radius * 0.3f && ShootableGate.OnSide(splitX, p.x, sp.x))
             {
                 if (divide) gm.ApplyDivide(factor, p);
                 else gm.ApplyMultiplier(factor, p);
+                arch.Take();
             }
-
         }
     }
 }
