@@ -39,24 +39,27 @@ namespace RecruitRush
             var gm = GameManager.I;
             if (squad == null || !gm || gm.WorldSpeed <= 0f) return;
             Vector3 p = transform.position;
+            float prevZ = p.z;
             p.z -= gm.WorldSpeed * Time.deltaTime;
             transform.position = p;
             Vector3 sp = squad.transform.position;
-            if (!done && p.z <= sp.z)
+            if (!done && squad.Count > 0)
             {
-                done = true;
-                if (squad.Airborne)
+                // The beam sweeps the formation from its front rank back: any soldier still on the ground in its path is hit.
+                if (squad.GroundedBetween(p.z, prevZ))
                 {
-                    WorldText.Callout(sp + Vector3.up * 3.2f, "NICE!", UiTheme.Current.green, 0.9f);
-                }
-                else if (squad.Count > 0)
-                {
+                    done = true;
                     int kills = Mathf.Min(squad.Count, Mathf.Max(2, Mathf.CeilToInt(squad.Count * 0.3f)));
                     squad.SetCount(squad.Count - kills, new Vector3(sp.x, 0.4f, p.z));
                     Fx.Sparks(new Vector3(sp.x, 0.5f, p.z), sparkColor, 12);
                     Sfx.Boom(0.7f);
                     Haptics.Medium();
                     gm.UI.OnGate(squad, -kills);
+                }
+                else if (p.z <= sp.z - squad.Radius - 0.25f) // swept past the rear rank without touching anyone
+                {
+                    done = true;
+                    WorldText.Callout(sp + Vector3.up * 3.2f, "NICE!", UiTheme.Current.green, 0.9f);
                 }
             }
             if (p.z < sp.z - 8f) Destroy(gameObject);
