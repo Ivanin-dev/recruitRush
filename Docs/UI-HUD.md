@@ -51,7 +51,7 @@ Note: the blues in this document and in `UiTheme` are the HUD colours. The world
 
 ### World-space
 
-- **Squad badge** (`SquadBadge.prefab`): blue pill with a soldier icon, a rolling number and a pointer tail. Width follows the digit count. It grows gently with squad size (log scale, up to +45% `[code, SquadBadge]`). On a gain it pops (`squadPunchGain` 1.3) and flashes green; on a loss it shrinks (`squadPunchLoss` 0.86), shakes and flashes red `[code]`.
+- **Squad badge** (`SquadBadge.prefab`): blue pill with a soldier icon, a rolling number and a pointer tail. Width follows the digit count. It grows gently with squad size (log scale, up to +45% `[code, SquadBadge]`). It floats 2.9 m over the squad (`height` on the prefab), clear of the tallest shop commander; chosen by the user over drawing it above the 3D. On a gain it pops (`squadPunchGain` 1.3) and flashes green; on a loss it shrinks (`squadPunchLoss` 0.86), shakes and flashes red `[code]`.
 - **Damage numbers** (`WorldText.Damage`): hits on one target are summed and shown at most once every `damageInterval` = 0.3 s per target `[code]`. At most `damageMaxActive` = 18 are visible, with a buffer of 8 more before the oldest is recycled `[code, WorldText.Spawn]`. White for normal hits; gold with `!` for heavy commander hits (the commander's stream is the heavy one `[code, PlayerSquad.cs]`). They snap in with overshoot, rise, slow down and fade.
 - **Callouts** (`WorldText.Callout`): over the squad on pickups and gates: green for upgrades and plus gates (`+DMG!`, `RATE UP!`, `GUN UP!` a bit bigger, `+12`), red for minus gates, gold for x2. Lifetime `calloutLife` = 1.15 s `[code]`. The three text styles (damage, crit, callout) are templates in `WorldText.prefab`.
 
@@ -73,6 +73,7 @@ Note: the blues in this document and in `UiTheme` are the HUD colours. The world
         (✓)──(4)──(5)──(🎁)──(☠)     ← level road, 5 nodes
                CHEST IN 2
                  (squad)
+                                [SHOP] ← 168×168 at the right edge, from level 3
                   ☜ ☞              ← drag hint, levels 1–2 only
          ┌──────────────────┐
          │       PLAY       │      ← 640×176 green, 3D lip, idle hop; thumb zone  [code: Lobby.prefab]
@@ -89,6 +90,40 @@ Note: the blues in this document and in `UiTheme` are the HUD colours. The world
 - Buying applies right away to the squad waiting on screen (`+1 soldier`, `+% dmg`, `+% rate` per level, from `MetaProgress.NextGain`) `[code]`. Coins fly from the counter into the tile: 6 coins `[code, LobbyView.Buy]`.
 - Tapping an upgrade you cannot afford shakes the card `[code, LobbyView.Buy]`.
 - Prices, affordability and the level shown come only from `MetaProgress` (see *Single source of truth*).
+- **SHOP** (`ShopSlot` in `Lobby.prefab`) appears from level 3 (`Unlocks.Shop`) `[code]`. A gold `NEW` tag until the shop has been opened once; after that a red dot only while something unlocked by level has not been looked at.
+
+---
+
+## 2a. Shop ("Parade ground")
+
+```
+ (←)        PARADE GROUND          (●) 1437   ← the shared HUD coin counter
+              (showcase: the live scene)
+                              [BATTLE VIEW]   ← squad tab only
+                   PREVIEW                    ← over anything not owned
+                  GUARDSMAN
+            [ SQUAD ]   [ MAPS ]
+          (card)  [ CARD ]  (card)            ← the centred card is tried on
+        [          BUY 400          ]         ← one button
+```
+
+Prefabs: `Shop`, `ShopCard` (`Prefabs/UI/`) and `ShopStage` (`Prefabs/`). The bottom dock is a fixed 750 units; on shorter screens only the showcase shrinks `[code]`.
+
+| State | Card | Button | Tap on the button |
+|---|---|---|---|
+| Locked by level | lock mark, `LV N`; can be tried on | `UNLOCKS AT LV N` | card and button shake |
+| Can buy | coin and price | `BUY 400` | `CONFIRM 400` (gold) for 2.5 s; a second tap buys. A tap within 0.35 s is ignored |
+| Not enough coins | coin and price, muted | `NEED 120 MORE` | shake and `Earn coins in battle` |
+| Owned | `OWNED` | `EQUIP` (`SELECT` for maps) | equips |
+| Equipped | green frame, check, `EQUIPPED` / `SELECTED` | `EQUIPPED` / `SELECTED`, slate | small pop |
+| Unavailable (empty or lost asset) | `UNAVAILABLE` | `UNAVAILABLE` | shake; the base look is shown and an error logged |
+
+- **Carousel:** drag, flick or tap a side card. The item is tried on 0.15 s after the carousel rests. Leaving, changing tabs and starting a run restore what is equipped.
+- **Leaving:** the back button, or Escape / Android's system back.
+- **Showcase** (`ShopStage`): the commander and eight soldiers at ease where the squad stood; the battle squad is hidden. A finger turns them; `BATTLE VIEW` shows them from the battle camera. A new skin runs through them from the commander, 40 ms apart, with a white flash. On the maps tab the camera looks across the road and slides along it, or follows the finger.
+- **Purchase:** saved before anything animates. Coins fly from the counter into the card, the stamp `ENLISTED` (maps: `UNLOCKED`) lands below the squad, the commander fires a salute and the squad hops. Further taps wait about a second; leaving is always allowed.
+- **Refusal** shakes the card and the button, never the camera.
+- Sounds: `Sfx.Dress`, `Stamp`, `Deny`; vibration through `Haptics`.
 
 ---
 
@@ -147,6 +182,8 @@ Balance and economy values have one owner each. UI shows them; it does not store
 | Upgrade levels, prices, affordability | `MetaProgress` (`Cost`, `CostAt`, `CanAfford`, `TryBuy`, `Level`) | `LobbyView.Refresh`, `UpgradeTile` |
 | Level reward and chest | `MetaProgress.ChestAt`, `ChestCoins`, `TrackAfter`, `TrackBefore` for the track; **reward formula is in `GameManager`** `[code, OnBossDied]` | `ResultView` through `ResultInfo` |
 | Coins from kills | `GameManager.OnEnemyKilled` `[code]`, `KillsPerCoin = 2` | HUD |
+| Shop ownership, choice and item state | `MetaProgress` (`TryBuy`, `Equip`, `Equipped`, `StateOf`) | `ShopView`, `ShopCard`, lobby dot |
+| Shop prices and unlock levels | the items in `Data/Shop` | `MetaProgress` |
 
 ### Rules
 
@@ -187,7 +224,9 @@ Note: the earlier spec said press scale 0.92. The theme value is **0.96** `[code
 | `UI/SquadBadge.cs` · `WorldText.cs` | world-space badge, damage numbers and callouts |
 | `UI/GameUI.cs` | facade that gameplay talks to; builds the root canvas |
 | `Gameplay/Effects.cs` | `Pop` (scale punch, also used by UI), `DeathFly` |
-| `Core/MetaProgress.cs` | coins, lobby upgrades, reward track, `RewardedAds` hook |
+| `Core/MetaProgress.cs` | coins, lobby upgrades, reward track, shop purchases, `RewardedAds` hook |
+| `Core/Shop/` | item definitions, catalog, `Cosmetics` (what is shown right now) |
+| `UI/ShopView.cs` · `ShopCard.cs` · `ShopDragArea.cs` · `Gameplay/ShopStage.cs` | shop screen, cards, finger strip, showcase |
 | `Core/GameManager.cs` | kill coins, level reward, ad bonus (to be moved, see §4) |
 
 | Prefab (`Prefabs/UI/`) | Slot in `GameAssets` |
@@ -195,6 +234,8 @@ Note: the earlier spec said press scale 0.92. The theme value is **0.96** `[code
 | `Hud`, `Lobby`, `Result`, `Pause` | `hud`, `lobby`, `result`, `pause` |
 | `UpgradeTile` | nested in `Lobby` three times |
 | `SquadBadge`, `WorldText` | `squadBadge`, `worldText` |
+| `Shop` (and `ShopCard`, set on it) | `shop` |
+| `Prefabs/ShopStage` | `shopStage` |
 
 To restyle a screen, edit its prefab; to change a colour everywhere, edit the theme asset. Keep the fields on each screen's component assigned: a build made through `ProjectSetup` stops if one is missing.
 
@@ -202,5 +243,6 @@ To restyle a screen, edit its prefab; to change a colour everywhere, edit the th
 
 ## Open items
 
+- Shop: the system back gesture, drag feel and vibration are not checked on a phone.
 - x2 flow (§3) and the single write path (§4) are spec only. No code is changed yet.
 - Sizes marked `[spec]` are not checked against the prefabs.

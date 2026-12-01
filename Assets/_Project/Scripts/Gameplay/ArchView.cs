@@ -33,6 +33,36 @@ namespace RecruitRush
         MaterialPropertyBlock mpb;
         float flash;
         Vector3 baseScale;
+        ArchView pair;
+
+        /// <summary>The gate is on its way out (taken, or the pair of a taken one) and counts for nothing any more.</summary>
+        public bool Leaving { get; private set; }
+
+        /// <summary>Links the two gates of a pick: taking one sends the other away too.</summary>
+        public static void Pair(ArchView a, ArchView b)
+        {
+            a.pair = b;
+            b.pair = a;
+        }
+
+        /// <summary>The squad took this gate: it flashes and bursts away, its pair sinks into the road.</summary>
+        public void Take()
+        {
+            if (Leaving) return;
+            flash = 1.5f;
+            Color c = contour.sharedMaterial.GetColor(BaseColorId);
+            Vector3 top = transform.position + Vector3.up * height;
+            for (int i = -1; i <= 1; i++) Fx.Sparks(top + Vector3.right * (i * width * 0.35f), c, 10);
+            Leave(true);
+            if (pair) pair.Leave(false);
+        }
+
+        void Leave(bool taken)
+        {
+            if (Leaving) return;
+            Leaving = true;
+            GateExit.Play(transform.parent, taken); // the whole gate: arch, value plate and number
+        }
 
         void Awake() => baseScale = transform.localScale;
 

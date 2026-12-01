@@ -116,7 +116,7 @@ Why the fog numbers: the top of the screen is about 115 m from the camera, so fo
 | Props | prop materials in `Materials/World/` | keep; background palette, S ≤ 30%. No red or blue props. |
 | Squad uniform | model texture in `SoldierUnit` | olive, keep |
 | Squad helmet | model atlas in `SoldierUnit` | team blue `#2D8CFF` on helmets and shoulders, via a player atlas (§6) `[new]` |
-| Commander | gold marker in `CommanderUnit` (0.90, 0.72, 0.20) | keep gold; scale ×1.3 `[preset]` |
+| Commander | no marker (removed at the user's request, do not bring it back); reads by size and, in a skin, by head and back gear | scale ×1.3 `[preset]` |
 | Enemy uniform | model texture in `Enemy*` prefabs | accent red armband/helmet on a neutral uniform |
 | Gates, crates, rewards | see UI-HUD.md (`UiTheme`) | |
 
@@ -148,6 +148,8 @@ Still to add `[new]`:
 
 Nothing red or blue in the surroundings: those colours belong to gameplay.
 
+- **Airfield (shop map):** its own decor and ground materials in place of the camp's, dry grass `#77714F` (approved by the user); fog, sky and light stay as they are. Its meshes and textures are the project's own and are in the repository.
+
 ---
 
 ## 6. Silhouettes and readability
@@ -157,7 +159,20 @@ Nothing red or blue in the surroundings: those colours belong to gameplay.
 - **Team colour** on helmets and shoulders via a player atlas `[new]`. First check whether the player and enemy prefabs share a material. If they do, split them so the player's material can change without touching enemies.
 - **Ground disc** under the squad, sized from `PlayerSquad.Radius` (which `CameraFollow` already reads) `[new decal]`. `Formation.Radius(n, spacing)` in `Core/Rules.cs` is the formula used by the layout.
 - **Rim light** for player units needs a custom shader `[new, Stage 4]`.
-- **Commander**: has a gold marker in `CommanderUnit`; its own uniform material is `[new]`.
+- **Commander**: bigger than a soldier. The yellow marker was removed at the user's request; do not bring it back.
+
+### Squad skins (shop, "Parade regiment")
+
+| Skin | Soldier | Commander |
+|---|---|---|
+| Recruit (base) | the prefab's own olive uniform | the same |
+| Guardsman | low rounded black cap, plum `#6B2D6E`, cream cross belts on the back | white plume and pennant |
+| Hussar | shako with a plume, teal `#0F7F7A`, short pelisse | fur cap, long cloak |
+| Winged Hussar | rounded steel helmet, deep wine `#4E2433`, two feather wings with dark tips | larger wings and a banner |
+
+- The battle camera looks from behind and above: head gear, shoulders and back carry the difference. Tall head gear hides the uniform, keep it low.
+- A skin switches shared meshes and one shared material (`SoldierView.Wear`); at most one added mesh on a soldier's back (about 150 triangles), up to 600 on the commander. No emission; only small dull brass, because gold means reward.
+- Only `SoldierUnit` and `CommanderUnit` are dressed (recruits on the road and on crates too). Enemies and `trooperUnit` never are; the build check enforces it.
 
 ### Gates
 

@@ -5,7 +5,7 @@ namespace RecruitRush
     public enum MetaUpgrade { Squad, Damage, FireRate }
 
     /// <summary>
-    /// Persistent progression bought in the lobby: coins, permanent upgrades and the reward track.
+    /// Persistent progression bought in the lobby: coins, permanent upgrades, the reward track and shop purchases.
     /// All numbers live here so the economy can be tuned in one place.
     /// </summary>
     public static class MetaProgress
@@ -122,6 +122,113 @@ namespace RecruitRush
         public static bool ChestAt(int level) => level > 0 && level % RewardEvery == 0;
 
         public static int ChestCoins(int level) => 60 + (level / RewardEvery) * 30;
+
+        // ---------------- Shop (skins and maps) ----------------
+
+        const string OwnedKeyPrefix = "rr_owned_";
+
+        static string EquipKey(CosmeticKind kind) => kind == CosmeticKind.Skin ? "rr_equip_skin" : "rr_equip_map";
+
+        /// <summary>Bought, or the free base item.</summary>
+        public static bool Owns(CosmeticDef def) =>
+            def && Cosmetics.Catalog &&
+            (def == Cosmetics.Catalog.Base(def.Kind) || PlayerPrefs.GetInt(OwnedKeyPrefix + def.id, 0) == 1);
+
+        /// <summary>
+        /// The saved choice. An unknown, not owned or unavailable id gives the base item; null only without a
+        /// catalog (before <see cref="Cosmetics.Init"/>).
+        /// </summary>
+        public static CosmeticDef Equipped(CosmeticKind kind)
+        {
+            var catalog = Cosmetics.Catalog;
+            if (!catalog) return null;
+            var def = catalog.Find(kind, PlayerPrefs.GetString(EquipKey(kind), ""));
+            if (Owns(def))
+            {
+                if (Cosmetics.IsAvailable(def)) return def;
+                Cosmetics.ReportUnavailable(def);
+            }
+            return catalog.Base(kind);
+        }
+
+        /// <param name="level">The player's current level.</param>
+        public static CosmeticState StateOf(CosmeticDef def, int level)
+        {
+            if (!Cosmetics.IsAvailable(def)) return CosmeticState.Unavailable;
+            if (def == Equipped(def.Kind)) return CosmeticState.Equipped;
+            if (Owns(def)) return CosmeticState.Owned;
+            if (level < def.unlockLevel) return CosmeticState.Locked;
+            return Coins >= def.price ? CosmeticState.CanBuy : CosmeticState.NotEnough;
+        }
+
+        /// <summary>Coins still needed to buy it.</summary>
+        public static int Missing(CosmeticDef def) => def ? Mathf.Max(0, def.price - Coins) : 0;
+
+        /// <summary>
+        /// Pays, marks it owned, equips it and saves, all before any animation, so quitting right after loses
+        /// nothing.
+        /// </summary>
+        public static bool TryBuy(CosmeticDef def, int level)
+        {
+            if (StateOf(def, level) != CosmeticState.CanBuy) return false;
+            Coins -= def.price;
+            PlayerPrefs.SetInt(OwnedKeyPrefix + def.id, 1);
+            return Equip(def);
+        }
+
+        /// <summary>Wears an owned item and saves.</summary>
+        public static bool Equip(CosmeticDef def)
+        {
+            if (!Cosmetics.IsAvailable(def) || !Owns(def)) return false;
+            PlayerPrefs.SetString(EquipKey(def.Kind), def.id);
+            PlayerPrefs.Save();
+            Cosmetics.OnEquipped(def.Kind);
+            return true;
+        }
+
+        const string ShopOpenedKey = "rr_shop_opened", SeenKeyPrefix = "rr_seen_";
+
+        public static bool ShopOpened => PlayerPrefs.GetInt(ShopOpenedKey, 0) == 1;
+
+        public static void MarkShopOpened() => PlayerPrefs.SetInt(ShopOpenedKey, 1);
+
+        /// <summary>Opened up by the player's level, not bought and not looked at yet: worth a red dot.</summary>
+        public static bool IsNew(CosmeticDef def, int level) =>
+            Cosmetics.IsAvailable(def) && !Owns(def) && level >= def.unlockLevel &&
+            PlayerPrefs.GetInt(SeenKeyPrefix + def.id, 0) == 0;
+
+        public static bool HasNew(CosmeticKind kind, int level)
+        {
+            var catalog = Cosmetics.Catalog;
+            if (!catalog) return false;
+            foreach (var def in catalog.All)
+                if (def.Kind == kind && IsNew(def, level)) return true;
+            return false;
+        }
+
+        /// <summary>The player looked at it in the shop. Ignored while it is still locked, so its dot can come later.</summary>
+        public static void MarkSeen(CosmeticDef def, int level)
+        {
+            if (IsNew(def, level)) PlayerPrefs.SetInt(SeenKeyPrefix + def.id, 1);
+        }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Debug menu: forgets every purchase, choice and what the shop has shown. Coins are left alone.
+        /// </summary>
+        public static void ResetPurchases(ShopCatalog catalog)
+        {
+            foreach (var def in catalog.All)
+            {
+                PlayerPrefs.DeleteKey(OwnedKeyPrefix + def.id);
+                PlayerPrefs.DeleteKey(SeenKeyPrefix + def.id);
+            }
+            PlayerPrefs.DeleteKey(ShopOpenedKey);
+            PlayerPrefs.DeleteKey(EquipKey(CosmeticKind.Skin));
+            PlayerPrefs.DeleteKey(EquipKey(CosmeticKind.Map));
+            PlayerPrefs.Save();
+        }
+#endif
     }
 
     /// <summary>

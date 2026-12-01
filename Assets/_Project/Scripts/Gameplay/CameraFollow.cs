@@ -28,6 +28,55 @@ namespace RecruitRush
         float lobby;        // 1 = lobby pose, 0 = game pose
         float blendFrom, blendT = 1f;
 
+        // The shop takes the camera to its own shots and gives it back.
+        bool staged;
+        Vector3 stagePosition, stageLookAt, fromPosition;
+        Quaternion fromRotation;
+        float stageT = 1f, stageSeconds;
+
+        /// <summary>Glides to a fixed shot and stays there until <see cref="Unstage"/>.</summary>
+        public void Stage(Vector3 position, Vector3 lookAt, float seconds)
+        {
+            BeginGlide(seconds);
+            staged = true;
+            MoveStage(position, lookAt);
+        }
+
+        /// <summary>Moves the current shot (a slow pan) without starting a new glide.</summary>
+        public void MoveStage(Vector3 position, Vector3 lookAt)
+        {
+            stagePosition = position;
+            stageLookAt = lookAt;
+        }
+
+        /// <summary>Glides back to following the squad.</summary>
+        public void Unstage(float seconds)
+        {
+            if (!staged) return;
+            staged = false;
+            BeginGlide(seconds);
+        }
+
+        void BeginGlide(float seconds)
+        {
+            fromPosition = transform.position;
+            fromRotation = transform.rotation;
+            stageSeconds = seconds;
+            stageT = 0f;
+        }
+
+        void FollowStage()
+        {
+            stageT = stageSeconds > 0f ? Mathf.Min(1f, stageT + Time.unscaledDeltaTime / stageSeconds) : 1f;
+            Vector3 pos = stagePosition, look = stageLookAt;
+            if (!staged) Desired(out pos, out look);
+            float k = Ease.InOutQuad(stageT);
+            basePos = Vector3.Lerp(fromPosition, pos, k);
+            vel = Vector3.zero;
+            // No shake here: a refusal in the shop shakes its card, never the camera.
+            transform.SetPositionAndRotation(basePos, Quaternion.Slerp(fromRotation, Quaternion.LookRotation(look - pos), k));
+        }
+
         /// <summary>Starts in the lobby pose; call before <see cref="Snap"/>.</summary>
         public void SetLobby(bool on)
         {
@@ -38,6 +87,15 @@ namespace RecruitRush
         /// <summary>Glides from the lobby close-up to the game camera (ease in-out).</summary>
         public void BlendToGame()
         {
+            if (staged || stageT < 1f) // PLAY while the camera is still with the shop or on its way back
+            {
+                // One glide from wherever it is straight to the game view.
+                staged = false;
+                lobby = 0f;
+                blendT = 1f;
+                BeginGlide(blendDuration);
+                return;
+            }
             if (lobby <= 0f) return;
             blendFrom = lobby;
             blendT = 0f;
@@ -46,6 +104,11 @@ namespace RecruitRush
         void LateUpdate()
         {
             if (!squad) return;
+            if (staged || stageT < 1f)
+            {
+                FollowStage();
+                return;
+            }
             bool blending = blendT < 1f;
             if (blending)
             {

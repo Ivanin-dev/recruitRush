@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10c0abc22da174b43bd94b457e63b066, type: 3}
+  m_Name: Map_Airfield
+  m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.MapDef
+  id: map_airfield
+  title: Airfield
+  price: 1500
+  unlockLevel: 8
+  icon: {fileID: 21300000, guid: d84ee8dc6eb956e48b3105e1d6f4253c, type: 3}
+  materials:
+  - from: {fileID: 2100000, guid: b1e1e444793a0b6459fbe8f6b4a04171, type: 2}
+    to: {fileID: 2100000, guid: 9936e7165afdf564399ed1cf915da74e, type: 2}
+  tower: {fileID: 5706990179015739665, guid: 3bd4042c67834a242b09dfe9843a9071, type: 3}
+  barracks: {fileID: 7251013814689729614, guid: 374e9923e4054944185b20abead933bb, type: 3}
+  props:
+  - prefab: {fileID: 7737655748952689717, guid: d60278dafbd528541b5fd81604fd81a3, type: 3}
+    copies: 3
+    scale: {x: 0.95, y: 1.1}
+  - prefab: {fileID: 2343529686043867303, guid: 92b6b50c58dd7e04088c0c9e393e3423, type: 3}
+    copies: 2
+    scale: {x: 0.9, y: 1.05}
+  - prefab: {fileID: 7499485513397869837, guid: 6312d740469715a48bf8713bff4c6d8e, type: 3}
+    copies: 1
+    scale: {x: 0.9, y: 1.05}
+  - prefab: {fileID: 8456020409681126757, guid: 26665156bbe1c5542bcc8646388e9210, type: 3}
+    copies: 2
+    scale: {x: 0.85, y: 1.05}
+  - prefab: {fileID: 6209636047520935475, guid: 2b7b7d49cbb348746bfba715c5184c2b, type: 3}
+    copies: 2
+    scale: {x: 0.9, y: 1.1}
+  - prefab: {fileID: 5120275620997575373, guid: 5e1e61b149235184db428eb5cfe53ff9, type: 3}
+    copies: 2
+    scale: {x: 0.8, y: 1}
+  - prefab: {fileID: 5192411543716188965, guid: 0399fa6fe0d5c43458edfd8a730cafe8, type: 3}
+    copies: 2
+    scale: {x: 0.95, y: 1.15}
+  - prefab: {fileID: 8519917917822026370, guid: d9f77df63dcb0174888b69fe737b621d, type: 3}
+    copies: 1
+    scale: {x: 0.95, y: 1.1}
+  - prefab: {fileID: 1669867470724839659, guid: 45b5f5017ed32364188f69d9ce15a774, type: 3}
+    copies: 1
+    scale: {x: 0.85, y: 0.95}
+  - prefab: {fileID: 8055044109919111476, guid: 76073aa2610c234439bce48d4730f931, type: 3}
+    copies: 1
+    scale: {x: 0.8, y: 0.9}
+  - prefab: {fileID: 2522650915331296004, guid: d8b56fb272436c047b64789e1d60f291, type: 3}
+    copies: 3
+    scale: {x: 0.8, y: 1.3}
+  farRocks:
+  - {fileID: 2522650915331296004, guid: d8b56fb272436c047b64789e1d60f291, type: 3}
+  - {fileID: 6241490265468227110, guid: a782952234259d141be77e6ad9742c14, type: 3}

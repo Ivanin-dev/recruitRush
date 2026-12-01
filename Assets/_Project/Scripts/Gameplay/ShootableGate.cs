@@ -31,6 +31,7 @@ namespace RecruitRush
         bool done;
 
         public int Value => Mathf.FloorToInt(value);
+        public ArchView Arch => arch;
         public bool IsWired => arch && arch.IsWired && label && PrefabParts.All(plateFaceParts) && PrefabParts.All(plateLipParts) && plus != null && plus.IsWired && minus != null && minus.IsWired;
 
         /// <summary>Set for a march gate pair: the gate only counts for a squad on its own side of this X.</summary>
@@ -82,7 +83,7 @@ namespace RecruitRush
 
         public override void TakeHit(float damage)
         {
-            if (done) return;
+            if (done || arch.Leaving) return;
             int before = Value;
             value = Mathf.Min(cap, value + damage / growthStep);
             punch = Mathf.Max(punch, 1f);
@@ -109,13 +110,22 @@ namespace RecruitRush
             Vector3 sp = squad.transform.position;
             if (done)
             {
-                if (p.z < sp.z - 8f) Destroy(gameObject); // rolls on past the squad before vanishing
+                if (p.z < sp.z - 8f) Destroy(gameObject); // a missed gate rolls on past the squad before vanishing
+                return;
+            }
+            if (arch.Leaving) // the other gate of the pair was taken
+            {
+                Alive = false;
                 return;
             }
             if (p.z > sp.z) return;
             done = true;
             Alive = false;
-            if (Mathf.Abs(sp.x - p.x) < halfWidth + squad.Radius * 0.3f && OnSide(splitX, p.x, sp.x)) gm.ApplyGate(Value, p);
+            if (Mathf.Abs(sp.x - p.x) < halfWidth + squad.Radius * 0.3f && OnSide(splitX, p.x, sp.x))
+            {
+                gm.ApplyGate(Value, p);
+                arch.Take();
+            }
         }
     }
 }

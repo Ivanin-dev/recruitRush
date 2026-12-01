@@ -12,6 +12,8 @@ namespace RecruitRush
             public float phase;
             /// <summary>Still running in from <see cref="SpawnFrom"/> (moves at running speed, not snapped to its slot).</summary>
             public bool runIn;
+            /// <summary>Current lift of this soldier (the jump wave gives each rank its own).</summary>
+            public float lift;
         }
 
         /// <summary>When set, newly spawned soldiers start here and run to their slot (lobby squad purchase).</summary>
@@ -61,11 +63,40 @@ namespace RecruitRush
         // high enough to shoot the gunship.
         public const float JumpDuration = 0.75f, JumpPeak = 1.9f, SuperDuration = 1.8f, SuperPeak = 5f;
         float jumpT = -1f, jumpDur, jumpPeak;
+        /// <summary>
+        /// Seconds the wave takes to run from the front rank to the rear rank. It matches the time the road's beams
+        /// need to sweep the formation's depth, so a beam meets every rank while that rank is already in the air:
+        /// the window to tap stays the same for a small squad and a big one.
+        /// </summary>
+        float waveLen;
 
-        /// <summary>Current lift of the whole squad above the road.</summary>
+        /// <summary>Lift of the squad's middle (used for targeting and the badge).</summary>
         public float JumpHeight { get; private set; }
         /// <summary>High enough to clear ground hazards.</summary>
         public bool Airborne => JumpHeight > 0.5f;
+
+        /// <summary>
+        /// The jump rolls through the squad as a wave: the front rank leaves the ground first, the rear rank last.
+        /// <paramref name="frontness"/> is 0 for the front rank and 1 for the rear.
+        /// </summary>
+        float LiftFor(float frontness)
+        {
+            if (jumpT < 0f) return 0f;
+            float k = (jumpT - frontness * waveLen) / jumpDur;
+            return k <= 0f || k >= 1f ? 0f : Mathf.Sin(k * Mathf.PI) * jumpPeak;
+        }
+
+        /// <summary>True if a soldier still on the ground stands in the beam's sweep from z = <paramref name="zLow"/> to <paramref name="zHigh"/>.</summary>
+        public bool GroundedBetween(float zLow, float zHigh)
+        {
+            foreach (var u in units)
+            {
+                if (u.lift >= 0.5f || !u.root) continue;
+                float z = u.root.position.z;
+                if (z >= zLow && z <= zHigh) return true;
+            }
+            return false;
+        }
 
         public void Jump()
         {
@@ -85,6 +116,9 @@ namespace RecruitRush
             jumpT = 0f;
             jumpDur = dur;
             jumpPeak = peak;
+            // Beam speed: the road's scroll speed (the beams come down it at that speed).
+            float beamSpeed = Mathf.Max(1f, GameManager.I ? GameManager.I.WorldSpeed : 9f);
+            waveLen = Mathf.Max(0.1f, 2f * Radius / beamSpeed);
             Sfx.Pickup();
             Haptics.Light();
         }
@@ -93,15 +127,14 @@ namespace RecruitRush
         {
             if (jumpT < 0f) return;
             jumpT += dt;
-            float k = jumpT / jumpDur;
-            if (k >= 1f)
+            if (jumpT >= jumpDur + waveLen) // the rear rank has landed too
             {
                 jumpT = -1f;
                 JumpHeight = 0f;
                 Fx.Sparks(transform.position + Vector3.up * 0.1f, new Color(0.85f, 0.8f, 0.7f), 6); // landing dust
                 return;
             }
-            JumpHeight = Mathf.Sin(k * Mathf.PI) * jumpPeak;
+            JumpHeight = LiftFor(0.5f);
         }
 
         public void Steer(float dx) => targetX += dx;
@@ -226,10 +259,15 @@ namespace RecruitRush
             float follow = 1f - Mathf.Exp(-12f * dt);
             float time = Time.time;
             float spacing = Spacing;
+            float depth = Radius;
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
-                Vector3 target = p + Formation.Slot(i, spacing);
+                Vector3 slot = Formation.Slot(i, spacing);
+                Vector3 target = p + slot;
+                // Front rank (largest +z, toward the enemies) = 0, rear rank = 1.
+                float lift = LiftFor(Mathf.Clamp01(Mathf.InverseLerp(depth, -depth, slot.z)));
+                u.lift = lift;
                 Vector3 cur = u.root.position;
                 cur.y = 0f;
                 Vector3 np;
@@ -245,7 +283,7 @@ namespace RecruitRush
                     np = Vector3.Lerp(cur, target, follow);
                     bob = 0f; // stands and fires
                 }
-                u.root.SetPositionAndRotation(new Vector3(np.x, bob + JumpHeight, np.z), Quaternion.identity);
+                u.root.SetPositionAndRotation(new Vector3(np.x, bob + lift, np.z), Quaternion.identity);
             }
 
             if (Firing) Shoot(dt);

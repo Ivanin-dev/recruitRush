@@ -13,7 +13,7 @@ namespace RecruitRush
 
         AudioSource[] pool;
         int next;
-        AudioClip shot, pickup, upgrade, boom, crateHit, lose;
+        AudioClip shot, pickup, upgrade, boom, crateHit, lose, dress, stamp, deny;
         float lastShot, lastPickup, lastHit, lastLose, lastClank;
         public static bool Muted { get; set; }
 
@@ -82,6 +82,26 @@ namespace RecruitRush
             {
                 st[0] += 2f * Mathf.PI * Mathf.Lerp(420f, 180f, t / 0.09f) / Rate;
                 return Mathf.Sin(st[0]) * Mathf.Exp(-t * 25f);
+            });
+            // Change of uniform: a soft swish, noise through an opening low-pass.
+            dress = Synth("dress", 0.24f, (t, st) =>
+            {
+                st[0] += (Noise() - st[0]) * Mathf.Lerp(0.04f, 0.32f, t / 0.24f);
+                return st[0] * Mathf.Sin(Mathf.PI * t / 0.24f);
+            });
+            // Stamp: a dull falling thud with a short slap on top.
+            stamp = Synth("stamp", 0.22f, (t, st) =>
+            {
+                st[0] += (Noise() - st[0]) * 0.3f;
+                st[1] += 2f * Mathf.PI * Mathf.Lerp(150f, 55f, t / 0.22f) / Rate;
+                return Mathf.Sin(st[1]) * Mathf.Exp(-t * 16f) + st[0] * Mathf.Exp(-t * 70f) * 0.9f;
+            });
+            // Refusal: two short low notes, the second lower.
+            deny = Synth("deny", 0.22f, (t, st) =>
+            {
+                bool first = t < 0.1f;
+                float w = Mathf.Sin(t * 2f * Mathf.PI * (first ? 233f : 175f));
+                return (w + 0.3f * Mathf.Sign(w)) * Mathf.Exp(-(first ? t : t - 0.1f) * 24f);
             });
         }
 
@@ -152,6 +172,21 @@ namespace RecruitRush
         public static void Upgrade()
         {
             if (instance) instance.Play(instance.upgrade, 0.45f, 1f, 0f);
+        }
+
+        public static void Dress()
+        {
+            if (instance) instance.Play(instance.dress, 0.35f, 1f, 0.08f);
+        }
+
+        public static void Stamp()
+        {
+            if (instance) instance.Play(instance.stamp, 0.7f, 1f, 0f);
+        }
+
+        public static void Deny()
+        {
+            if (instance) instance.Play(instance.deny, 0.3f, 1f, 0f);
         }
 
         public static void Boom(float size = 1f)

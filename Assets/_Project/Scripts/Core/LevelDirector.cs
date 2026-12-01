@@ -512,29 +512,24 @@ namespace RecruitRush
             }
             bool swap = Random.value < 0.5f;
             float w = WorldBuilder.HalfWidth - 0.5f, cx = WorldBuilder.HalfWidth * 0.5f;
-            SpawnMarchGate(swap ? pair.Item2 : pair.Item1, -cx, w);
-            SpawnMarchGate(swap ? pair.Item1 : pair.Item2, cx, w);
+            ArchView.Pair(SpawnMarchGate(swap ? pair.Item2 : pair.Item1, -cx, w),
+                SpawnMarchGate(swap ? pair.Item1 : pair.Item2, cx, w));
         }
 
-        void SpawnMarchGate(GateKind k, float x, float width)
+        ArchView SpawnMarchGate(GateKind k, float x, float width)
         {
             int lv = Config.level;
             var pos = new Vector3(x, 0f, SpawnZ);
-            switch (k)
+            if (k is GateKind.Plus or GateKind.Minus)
             {
-                case GateKind.Plus:
-                    ShootableGate.Spawn(field, pos, width, 4 + lv, GateStep, Config.GateCap, squad).splitX = 0f;
-                    break;
-                case GateKind.Minus:
-                    ShootableGate.Spawn(field, pos, width, -(4 + lv), GateStep, Config.GateCap, squad).splitX = 0f;
-                    break;
-                case GateKind.Times:
-                    MultiplierGate.Spawn(field, pos, width, 2, squad).splitX = 0f;
-                    break;
-                default:
-                    MultiplierGate.Spawn(field, pos, width, 2, squad, true).splitX = 0f;
-                    break;
+                int start = k == GateKind.Plus ? 4 + lv : -(4 + lv);
+                var g = ShootableGate.Spawn(field, pos, width, start, GateStep, Config.GateCap, squad);
+                g.splitX = 0f;
+                return g.Arch;
             }
+            var m = MultiplierGate.Spawn(field, pos, width, 2, squad, k == GateKind.Divide);
+            m.splitX = 0f;
+            return m.Arch;
         }
 
         void MarchHazardAt(MarchHazard.Kind k)
@@ -888,16 +883,19 @@ namespace RecruitRush
             if (!(leftOpen && rightOpen) && Time01 < Config.choiceGateTime + 0.2f) return;
             choiceDone = true;
             if (!leftOpen && !rightOpen) return;
+            MultiplierGate times = null;
+            ShootableGate plus = null;
             if (leftOpen)
             {
-                MultiplierGate.Spawn(field, new Vector3(LeftX, 0f, SpawnZ), SideWidth, 2, squad);
+                times = MultiplierGate.Spawn(field, new Vector3(LeftX, 0f, SpawnZ), SideWidth, 2, squad);
                 nextPickup = t + 0.7f; // keep the +1 stream from spawning inside the arch
             }
             if (rightOpen)
             {
-                ShootableGate.Spawn(field, new Vector3(RightX, 0f, SpawnZ), SideWidth, 3 + Config.level, GateStep * 0.8f, Config.GateCap, squad);
+                plus = ShootableGate.Spawn(field, new Vector3(RightX, 0f, SpawnZ), SideWidth, 3 + Config.level, GateStep * 0.8f, Config.GateCap, squad);
                 nextCrate = Mathf.Max(nextCrate, t + 2.5f);
             }
+            if (times && plus) ArchView.Pair(times.Arch, plus.Arch);
             if (leftOpen && rightOpen && Config.level == Unlocks.ChoiceGate && GameManager.I) GameManager.I.UI.ShowBanner("PICK A GATE!", UiTheme.Current.gold);
         }
 

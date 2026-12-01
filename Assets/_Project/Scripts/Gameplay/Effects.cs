@@ -95,6 +95,54 @@ namespace RecruitRush
         }
     }
 
+    /// <summary>
+    /// A gate leaving the road, then destroyed. A taken one swells and shrinks away upwards, clear of the squad under
+    /// it; the passed-over gate of a pair sinks into the road. The gate keeps rolling meanwhile.
+    /// </summary>
+    public class GateExit : MonoBehaviour
+    {
+        const float SwellTime = 0.12f, TakenTime = 0.38f, Swell = 1.12f, VanishHeight = 3f;
+        const float SinkTime = 0.35f, SinkDepth = 3.6f; // deeper than the arch is tall
+
+        Vector3 baseScale;
+        float baseY, t;
+        bool taken;
+
+        public static void Play(Transform gate, bool taken)
+        {
+            var e = gate.gameObject.AddComponent<GateExit>();
+            e.taken = taken;
+            e.baseScale = gate.localScale;
+            e.baseY = gate.position.y;
+        }
+
+        // After the gate's own Update has moved it.
+        void LateUpdate()
+        {
+            t += Time.deltaTime;
+            Vector3 p = transform.position;
+            if (!taken)
+            {
+                float k = Mathf.Clamp01(t / SinkTime);
+                p.y = baseY - SinkDepth * k * k;
+            }
+            else if (t < SwellTime)
+            {
+                float k = t / SwellTime;
+                transform.localScale = baseScale * Mathf.Lerp(1f, Swell, k * (2f - k));
+            }
+            else
+            {
+                float k = Mathf.Clamp01((t - SwellTime) / (TakenTime - SwellTime));
+                float s = Mathf.Lerp(Swell, 0f, k * k);
+                transform.localScale = baseScale * s;
+                p.y = baseY + VanishHeight * Mathf.Max(0f, 1f - s);
+            }
+            transform.position = p;
+            if (t >= (taken ? TakenTime : SinkTime)) Destroy(gameObject);
+        }
+    }
+
     /// <summary>Particle explosion plus optional flying debris chunks.</summary>
     public static class ExplosionFX
     {

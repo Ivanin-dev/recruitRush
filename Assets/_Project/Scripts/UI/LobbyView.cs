@@ -90,6 +90,15 @@ namespace RecruitRush
         [Tooltip("Squad, damage, fire rate.")]
         [SerializeField] UpgradeTile[] tiles;
 
+        [Header("Shop")]
+        [SerializeField] TactileButton shop;
+        [Tooltip("Holds the SHOP button and slides with it; hidden before the shop's level.")]
+        [SerializeField] GameObject shopSlot;
+        [Tooltip("Until the shop has been opened once.")]
+        [SerializeField] GameObject shopNew;
+        [Tooltip("Something unlocked since then and not looked at yet.")]
+        [SerializeField] GameObject shopDot;
+
         [Header("Enter / exit")]
         [SerializeField] float enterDuration = 0.42f;
         [SerializeField] float exitDuration = 0.3f;
@@ -103,9 +112,9 @@ namespace RecruitRush
         CoinCounter coins;
         CoinFlight flight;
         Func<MetaUpgrade, bool> onBuy;
-        Action onPlay, onSettings;
+        Action onPlay, onSettings, onShop;
         bool hiding, entering;
-        float animT, handT;
+        float animT, handT, inputDelay;
         int level;
 
         public bool IsWired
@@ -113,7 +122,8 @@ namespace RecruitRush
             get
             {
                 if (!(group && settings && road.IsWired && chestText && play && play.IsWired && playSub && playHop && hand &&
-                      tiles != null && tiles.Length == Order.Length && slides != null)) return false;
+                      tiles != null && tiles.Length == Order.Length && slides != null && shop && shop.IsWired && shopSlot &&
+                      shopNew && shopDot)) return false;
                 foreach (var tile in tiles)
                     if (!tile || !tile.IsWired) return false;
                 foreach (var s in slides)
@@ -124,14 +134,16 @@ namespace RecruitRush
 
         public bool Visible => gameObject.activeSelf && !hiding;
 
+        /// <param name="onShop">Null = there is no shop to open: its button stays hidden.</param>
         public static LobbyView Create(RectTransform safe, RectTransform root, CoinCounter coins, Action onPlay,
-            Func<MetaUpgrade, bool> onBuy, Action onSettings)
+            Func<MetaUpgrade, bool> onBuy, Action onSettings, Action onShop = null)
         {
             var v = Instantiate(Art.Assets.lobby, safe);
             v.name = "Lobby";
             v.onPlay = onPlay;
             v.onBuy = onBuy;
             v.onSettings = onSettings;
+            v.onShop = onShop;
             v.coins = coins;
             v.flight = CoinFlight.Create(root);
             v.Bind();
@@ -143,6 +155,7 @@ namespace RecruitRush
             Themes.Apply(transform);
             settings.onClick.AddListener(() => onSettings?.Invoke());
             play.OnClick(() => onPlay?.Invoke());
+            if (shop) shop.OnClick(() => onShop?.Invoke());
             for (int i = 0; i < tiles.Length; i++)
             {
                 int idx = i;
@@ -233,13 +246,16 @@ namespace RecruitRush
 
         // ---------------- Show / hide ----------------
 
-        public void Show(int level, string tag = null)
+        /// <param name="inputDelay">Seconds before taps count, so a double tap on the previous screen stays there.</param>
+        public void Show(int level, string tag = null, float inputDelay = 0f)
         {
             this.level = level;
             gameObject.SetActive(true);
             hiding = false;
             group.alpha = 1f;
-            group.blocksRaycasts = true;
+            this.inputDelay = inputDelay;
+            group.blocksRaycasts = inputDelay <= 0f;
+            if (shopSlot) shopSlot.SetActive(onShop != null && level >= Unlocks.Shop);
             // Long scenario captions stay on one line: TMP auto-size shrinks them inside the PLAY button.
             playSub.text = string.IsNullOrEmpty(tag) ? "LEVEL " + level : "LEVEL " + level + "  " + tag;
             playSub.enableAutoSizing = false;
@@ -286,6 +302,10 @@ namespace RecruitRush
                 tiles[i].SetState(MetaProgress.Level(u), Effect(u), MetaProgress.Cost(u), c, open && MetaProgress.CanAfford(u), MetaProgress.Maxed(u),
                     open ? 0 : Unlocks.UpgradeLevel(u));
             }
+            if (shopNew) shopNew.SetActive(!MetaProgress.ShopOpened);
+            if (shopDot)
+                shopDot.SetActive(MetaProgress.ShopOpened && (MetaProgress.HasNew(CosmeticKind.Skin, level) ||
+                                                              MetaProgress.HasNew(CosmeticKind.Map, level)));
         }
 
         static string Effect(MetaUpgrade u) => MetaProgress.NextGain(u);
@@ -308,6 +328,11 @@ namespace RecruitRush
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            if (inputDelay > 0f && !hiding)
+            {
+                inputDelay -= dt;
+                if (inputDelay <= 0f) group.blocksRaycasts = true;
+            }
             if (hand.gameObject.activeSelf && !hiding)
             {
                 handT += dt;
