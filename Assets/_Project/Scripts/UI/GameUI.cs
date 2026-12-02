@@ -34,6 +34,7 @@ namespace RecruitRush
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080f, 1920f);
             scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<CanvasFit>();
 
             if (!FindAnyObjectByType<EventSystem>())
             {
@@ -244,6 +245,33 @@ namespace RecruitRush
             Hud.HideBanner();
             SetWorldUiVisible(false);
             result.Show(info, onCollect, onDone);
+        }
+    }
+
+    /// <summary>
+    /// Phones keep match 0.5; screens wider than 9:16 (tablets) match height, so the canvas never gets shorter than
+    /// the 1920 reference and the screens keep their vertical room (both give the same scale at exactly 9:16).
+    /// </summary>
+    public class CanvasFit : MonoBehaviour
+    {
+        const float PhoneMatch = 0.5f, ReferenceAspect = 1080f / 1920f;
+        CanvasScaler scaler;
+        int width, height;
+
+        void Awake()
+        {
+            scaler = GetComponent<CanvasScaler>();
+            Apply();
+        }
+
+        void Update() => Apply();
+
+        void Apply()
+        {
+            if (!scaler || (Screen.width == width && Screen.height == height) || Screen.height <= 0) return;
+            width = Screen.width;
+            height = Screen.height;
+            scaler.matchWidthOrHeight = (float)width / height > ReferenceAspect ? 1f : PhoneMatch;
         }
     }
 
