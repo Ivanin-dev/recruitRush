@@ -18,7 +18,7 @@ namespace RecruitRush.EditorTools
         const string Meshes = Root + "/Meshes/Lane";
         const string Textures = Root + "/Textures/Lane";
         const string Materials = Root + "/Materials/Objects";
-        const string Prefabs = Root + "/Prefabs";
+        const string Prefabs = Root + "/Prefabs/Lane";
 
         const int PaletteGrid = 8, PaletteCell = 4, Stages = 3;
         const float Smoothness = 0.18f;

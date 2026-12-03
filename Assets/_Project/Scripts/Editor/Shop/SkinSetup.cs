@@ -113,8 +113,8 @@ namespace RecruitRush.EditorTools
                 Debug.LogWarning("[SHOP] Stop Play Mode before wiring the unit prefabs.");
                 return;
             }
-            Wire(Root + "/Prefabs/SoldierUnit.prefab", SoldierView.Wears.Soldier);
-            Wire(Root + "/Prefabs/CommanderUnit.prefab", SoldierView.Wears.Commander);
+            Wire(Root + "/Prefabs/Units/SoldierUnit.prefab", SoldierView.Wears.Soldier);
+            Wire(Root + "/Prefabs/Units/CommanderUnit.prefab", SoldierView.Wears.Commander);
         }
 
         static void Wire(string path, SoldierView.Wears wears)

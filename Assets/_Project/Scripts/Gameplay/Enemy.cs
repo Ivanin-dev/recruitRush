@@ -21,7 +21,7 @@ namespace RecruitRush
 
     /// <summary>
     /// Middle lane: an enemy soldier running straight down. Costs soldiers if it rams or breaks through.
-    /// Each kind is a prefab (Prefabs/Enemy&lt;Kind&gt;.prefab): its size, model, gear and markers are set there.
+    /// Each kind is a prefab (Prefabs/Enemies/Enemy&lt;Kind&gt;.prefab): its size, model, gear and markers are set there.
     /// </summary>
     public class Enemy : Target, IPrefabParts
     {

@@ -4,7 +4,7 @@ namespace RecruitRush
 {
     /// <summary>
     /// Red barrel carried along with an enemy group: shoot it to blow up every enemy nearby.
-    /// The look (body, glowing band, warning mark) lives in Prefabs/ExplosiveBarrel.prefab, referenced by GameAssets.
+    /// The look (body, glowing band, warning mark) lives in Prefabs/Lane/ExplosiveBarrel.prefab, referenced by GameAssets.
     /// </summary>
     public class ExplosiveBarrel : Target, IPrefabParts
     {
