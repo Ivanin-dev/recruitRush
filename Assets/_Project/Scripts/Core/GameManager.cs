@@ -201,11 +201,11 @@ namespace RecruitRush
             Debug.Log($"[GATE] {value:+0;-0} -> squad={Squad.Count}");
         }
 
-        /// <summary>Gold multiplier gate: multiplies the squad (gain capped at <see cref="LevelConfig.GateCap"/>).</summary>
+        /// <summary>Gold multiplier gate: multiplies the whole squad, with no cap on the gain.</summary>
         public void ApplyMultiplier(int factor, Vector3 at)
         {
             if (Current != State.Playing || factor <= 1) return;
-            int gain = Mathf.Min(Squad.Count * (factor - 1), Config.GateCap);
+            int gain = Squad.Count * (factor - 1);
             Squad.SetCount(Squad.Count + gain, at);
             UI.OnMultiplier(Squad, factor);
             Sfx.Upgrade();

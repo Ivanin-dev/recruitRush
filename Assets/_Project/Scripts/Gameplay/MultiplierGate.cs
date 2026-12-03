@@ -4,12 +4,10 @@ namespace RecruitRush
 {
     /// <summary>
     /// Gold "x2" arch in a side corridor, paired with a growing +N gate in the other one: the player picks a lane.
-    /// Not a target (bullets fly through it). Doubling is capped so a huge squad does not snowball out of control.
+    /// Not a target (bullets fly through it). It doubles the whole squad, however big.
     /// </summary>
     public class MultiplierGate : MonoBehaviour, IPrefabParts
     {
-        public const int MaxGain = 60;
-
         [Header("Prefab parts")]
         [SerializeField] ArchView arch;
         [SerializeField] TMPro.TextMeshPro label;
