@@ -46,6 +46,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RecruitRush.SoldierView
   animator: {fileID: 2327698759494628446}
+  wears: 0
+  uniform: []
+  head: {fileID: 0}
+  headExtra: {fileID: 0}
+  back: {fileID: 0}
 --- !u!1001 &2327698759487194210
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -60,15 +65,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 403684, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.49933705
+      value: 0.5992045
       objectReference: {fileID: 0}
     - target: {fileID: 403684, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.49933705
+      value: 0.5992045
       objectReference: {fileID: 0}
     - target: {fileID: 403684, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.49933705
+      value: 0.5992045
       objectReference: {fileID: 0}
     - target: {fileID: 403684, guid: 789396300d039cc4fa674d36eddb10a7, type: 3}
       propertyPath: m_LocalPosition.x
