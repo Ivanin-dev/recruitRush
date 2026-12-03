@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace RecruitRush
 {
@@ -192,18 +193,27 @@ namespace RecruitRush
         }
     }
 
-    /// <summary>Pooled bullet tracers.</summary>
+    /// <summary>
+    /// Bullet tracers: glowing slivers with no objects of their own, all of one colour drawn in a single instanced
+    /// call.
+    /// </summary>
     public class Tracers : MonoBehaviour
     {
         struct Shot
         {
-            public Transform t;
             public Vector3 a, b;
+            public Quaternion aim;
             public float time, dur;
+            public Material material;
         }
 
+        /// <summary>The most one instanced call takes; more of one colour go into further calls.</summary>
+        const int Batch = 500;
+        static readonly Vector3 Size = new(0.07f, 0.07f, 0.8f);
+
         readonly List<Shot> shots = new();
-        readonly Stack<Transform> pool = new();
+        readonly List<Material> materials = new();
+        readonly Matrix4x4[] matrices = new Matrix4x4[Batch];
 
         public static Tracers Create(Transform parent)
         {
@@ -216,13 +226,13 @@ namespace RecruitRush
         {
             Vector3 d = to - from;
             if (d.sqrMagnitude < 0.01f) return;
-            var t = pool.Count > 0
-                ? pool.Pop()
-                : Art.Box("Tracer", transform, Vector3.zero, new Vector3(0.07f, 0.07f, 0.8f), Art.Glow(color), null, false).transform;
-            t.gameObject.SetActive(true);
-            t.GetComponent<MeshRenderer>().sharedMaterial = Art.Glow(color);
-            t.SetPositionAndRotation(from, Quaternion.LookRotation(d));
-            shots.Add(new Shot { t = t, a = from, b = to, dur = Mathf.Max(0.05f, d.magnitude / 70f) });
+            var material = Art.Glow(color);
+            if (!materials.Contains(material)) materials.Add(material);
+            shots.Add(new Shot
+            {
+                a = from, b = to, aim = Quaternion.LookRotation(d), dur = Mathf.Max(0.05f, d.magnitude / 70f),
+                material = material
+            });
         }
 
         void Update()
@@ -234,14 +244,43 @@ namespace RecruitRush
                 s.time += dt;
                 if (s.time >= s.dur)
                 {
-                    s.t.gameObject.SetActive(false);
-                    pool.Push(s.t);
-                    shots.RemoveAt(i);
+                    shots[i] = shots[shots.Count - 1]; // order doesn't matter
+                    shots.RemoveAt(shots.Count - 1);
                     continue;
                 }
-                s.t.position = Vector3.Lerp(s.a, s.b, s.time / s.dur);
                 shots[i] = s;
             }
+        }
+
+        // After every shooter, so a shot shows at its muzzle in the frame it is fired. Drawn also while paused: the
+        // tracers hang where they are.
+        void LateUpdate()
+        {
+            foreach (var material in materials) Draw(material);
+        }
+
+        void Draw(Material material)
+        {
+            var settings = new RenderParams(material)
+            {
+                layer = gameObject.layer, receiveShadows = true, shadowCastingMode = ShadowCastingMode.Off
+            };
+            int n = 0;
+            foreach (var s in shots)
+            {
+                if (s.material != material) continue;
+                var at = Vector3.Lerp(s.a, s.b, s.time / s.dur);
+                if (!SystemInfo.supportsInstancing)
+                {
+                    Graphics.RenderMesh(settings, Prims.Cube, 0, Matrix4x4.TRS(at, s.aim, Size));
+                    continue;
+                }
+                matrices[n++] = Matrix4x4.TRS(at, s.aim, Size);
+                if (n < Batch) continue;
+                Graphics.RenderMeshInstanced(settings, Prims.Cube, 0, matrices, n);
+                n = 0;
+            }
+            if (n > 0) Graphics.RenderMeshInstanced(settings, Prims.Cube, 0, matrices, n);
         }
     }
 }

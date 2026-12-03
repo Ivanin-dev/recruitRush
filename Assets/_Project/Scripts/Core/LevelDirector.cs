@@ -74,7 +74,7 @@ namespace RecruitRush
 
         public float T01(float t) => Mathf.Clamp01(t / duration);
         public float EnemyHpAt(float t) => enemyHp * hpMul * (1f + 1.5f * T01(t));
-        /// <summary>Most a single gate (or x2) can add: grows slowly with the level, so no gate snowballs a run.</summary>
+        /// <summary>Most a single +N gate can add: grows slowly with the level. The gold x2 gate is not capped.</summary>
         public int GateCap => 8 + level * 2;
 
         public bool HasKamikaze => level >= Unlocks.Bombers;
@@ -618,7 +618,7 @@ namespace RecruitRush
                 float sz = squad.transform.position.z;
                 // A strong squad doesn't melt the boss: HP is at least BossSeconds of its current fire.
                 // Boss HP is 30% lower than the level formula (covers the DPS floor too, and all three boss kinds).
-                float bossHp = Mathf.Round(Mathf.Max(Config.bossHp, SquadDps * Config.BossSeconds) * 0.7f / 10f) * 10f;
+                float bossHp = Mathf.Round(Mathf.Max(Config.bossHp, SquadDps * Config.BossSeconds) * 0.77f / 10f) * 10f; // 0.7 + 10%
                 Boss boss = Config.boss switch
                 {
                     BossKind.Juggernaut => BossJuggernaut.Create(field, bossPos, bossHp, Config.bossKills + 1, Config.bossInterval * 1.4f, sz + 7f, squad),
