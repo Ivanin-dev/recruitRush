@@ -24,7 +24,7 @@ namespace RecruitRush
         [Header("Object prefabs")]
         public Barricade barricade;
         public ExplosiveBarrel explosiveBarrel;
-        // Each slot's prefab is Prefabs/<field name with a capital letter>.prefab (ProjectSetup fills empty slots so).
+        // Each slot's prefab is <field name with a capital letter>.prefab somewhere under Prefabs/ (ProjectSetup fills empty slots so).
         public Pickup pickup;
         public Pickup pickupBonus;
         public UpgradeCrate upgradeCrateSoldiers;

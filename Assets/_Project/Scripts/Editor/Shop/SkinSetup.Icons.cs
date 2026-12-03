@@ -45,7 +45,7 @@ namespace RecruitRush.EditorTools
             var before = RenderTexture.active;
             try
             {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Prefabs/SoldierUnit.prefab");
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Prefabs/Units/SoldierUnit.prefab");
                 var unit = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                 unit.transform.rotation = Quaternion.Euler(0f, 158f, 0f); // three quarters to the viewer
                 var animator = unit.GetComponentInChildren<Animator>();

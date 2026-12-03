@@ -168,16 +168,13 @@ namespace RecruitRush
 
             if (p.z - squad.transform.position.z > attackRange || squad.Count <= 0) return;
             if (attacking) return;
-            if (restTimer > 0f) { restTimer -= dt; return; }
             fireTimer += dt;
             if (fireTimer < interval) return;
             fireTimer = 0f;
             StartCoroutine(RunAttack());
         }
 
-        /// <summary>Attacks never come back to back: at least <see cref="AttackGap"/> seconds after one ends.</summary>
-        const float AttackGap = 1f;
-        float restTimer;
+        /// <summary>Attacks never overlap: the timer to the next one starts when the current one ends.</summary>
         bool attacking;
 
         IEnumerator RunAttack()
@@ -185,7 +182,6 @@ namespace RecruitRush
             attacking = true;
             yield return StartCoroutine(Attack());
             attacking = false;
-            restTimer = AttackGap;
         }
 
         /// <summary>Which attack comes next: bosses cycle through their moves instead of spamming one.</summary>

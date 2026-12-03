@@ -72,7 +72,7 @@ namespace RecruitRush
         public TMPro.TMP_FontAsset font;
         [Tooltip("Display font TTF turned into a dynamic SDF font at runtime. Empty = load from Resources/displayFontResource.")]
         public Font displayFontSource;
-        [Tooltip("Resources path of the display TTF (Archivo Black, SIL OFL; Lilita One also ships). Empty + no source = GameAssets.font.")]
+        [Tooltip("Resources path of the display TTF (Lilita One, SIL OFL). Empty + no source = GameAssets.font.")]
         public string displayFontResource = "Fonts/LilitaOne-Regular";
         [Tooltip("Optional: font material with OUTLINE_ON + UNDERLAY_ON. Empty = GameAssets.fontHud.")]
         public Material textMaterial;
