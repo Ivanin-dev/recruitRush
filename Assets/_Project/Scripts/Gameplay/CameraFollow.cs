@@ -21,6 +21,10 @@ namespace RecruitRush
         public float lobbyZoomPerMeter = 0.13f;
         public float blendDuration = 0.75f;
 
+        [Header("Screen fit")]
+        [Tooltip("Width / height the field of view is tuned for (19.5:9 phone). Narrower screens widen the view so the road still fits; wider ones (tablets) keep it.")]
+        public float referenceAspect = 1080f / 2340f;
+
         const float XFollow = 0.35f;
 
         Vector3 basePos, vel;
@@ -101,8 +105,32 @@ namespace RecruitRush
             blendT = 0f;
         }
 
+        Camera view;
+        float baseFov, fitAspect = -1f;
+
+        void Awake()
+        {
+            view = GetComponent<Camera>();
+            if (view) baseFov = view.fieldOfView;
+        }
+
+        /// <summary>Keeps the horizontal view of <see cref="referenceAspect"/> on narrower screens (taller phones).</summary>
+        void FitToScreen()
+        {
+            if (!view || Mathf.Approximately(view.aspect, fitAspect)) return;
+            fitAspect = view.aspect;
+            if (fitAspect >= referenceAspect || fitAspect <= 0f)
+            {
+                view.fieldOfView = baseFov;
+                return;
+            }
+            float halfTan = Mathf.Tan(baseFov * 0.5f * Mathf.Deg2Rad) * referenceAspect / fitAspect;
+            view.fieldOfView = 2f * Mathf.Atan(halfTan) * Mathf.Rad2Deg;
+        }
+
         void LateUpdate()
         {
+            FitToScreen();
             if (!squad) return;
             if (staged || stageT < 1f)
             {
