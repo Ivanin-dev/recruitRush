@@ -23,8 +23,16 @@ namespace RecruitRush
         int salvos;
         bool rampHint;
         float sway;
+        // Body language: nose pitch (+ = nose down, degrees) and bank, eased so the gunship feels heavy.
+        float noseDown, bank, kick, kickVel;
+        // Pose at the first frame of the death throes: the fall starts from it, with no jump.
+        Vector3 agonyFrom;
+        Quaternion agonyTurn;
+        bool falling;
 
         public override bool IsWired => base.IsWired && model && rotor && tailRotor && muzzle;
+
+        protected override Transform Visual => model;
 
         public static BossHelicopter Create(Transform parent, Vector3 pos, float hp, int kills, float interval, float stopZ, PlayerSquad squad) =>
             Create(Art.Assets.bossHelicopter, parent, pos, hp, kills, interval, stopZ, squad);
@@ -39,6 +47,7 @@ namespace RecruitRush
             attackRange = squad.range + 10f;
             airHeight = 3f; // only a ramp launch gets the squad this high
             model.localPosition = new Vector3(0f, Altitude, 0f);
+            noseDown = 18f; // arrives nose down, flying in
         }
 
         protected override void Aim(float dt)
@@ -53,8 +62,15 @@ namespace RecruitRush
             Vector3 p = transform.position;
             float want = Mathf.Clamp(squad.transform.position.x, -4f, 4f) + Mathf.Sin(sway * 0.6f) * 1.2f;
             float nx = Mathf.MoveTowards(p.x, want, (Enraged ? 2f : 1.3f) * dt);
-            float bank = Mathf.Clamp((nx - p.x) / Mathf.Max(dt, 1e-4f) * 6f, -12f, 12f);
-            model.localRotation = Quaternion.Euler(8f + Mathf.Sin(sway * 1.1f) * 3f, 0f, bank);
+            float wantBank = Mathf.Clamp((nx - p.x) / Mathf.Max(dt, 1e-4f) * 9f, -16f, 16f);
+            bank = Mathf.Lerp(bank, wantBank, 1f - Mathf.Exp(-3f * dt)); // leans into a side step a beat late
+            // Flying in toward its line it dips the nose; once on station it levels to the old hover tilt.
+            float wantNose = p.z > stopZ + 0.05f ? 18f : 8f;
+            noseDown = Mathf.Lerp(noseDown, wantNose, 1f - Mathf.Exp(-2.5f * dt));
+            float sdt = Mathf.Min(dt, 1f / 30f); // keeps the stiff spring stable on a long frame
+            kickVel += (-kick * 90f - kickVel * 8f) * sdt;
+            kick += kickVel * sdt;
+            model.localRotation = Quaternion.Euler(noseDown + Mathf.Sin(sway * 1.1f) * 3f - kick, 0f, bank);
             p.x = nx;
             transform.position = p;
         }
@@ -95,6 +111,7 @@ namespace RecruitRush
                 Vector3 from = muzzle.position + new Vector3(i % 2 == 0 ? 0.9f : -0.9f, 0.2f, 0f);
                 Fx.Muzzle(from, Tracer);
                 Sfx.Boom(0.35f);
+                kickVel += 45f; // each rocket kicks the nose up
                 ArtilleryStrike.SpawnShell(Art.Assets.strikeRocket, transform.parent, from, x, squad, 1.8f, 1.2f, killsPerHit);
                 yield return new WaitForSeconds(0.18f);
             }
@@ -119,5 +136,18 @@ namespace RecruitRush
             }
         }
 
+        /// <summary>Dying: the gunship loses its tail rotor's grip, spins and drops toward the road.</summary>
+        protected override void AgonyPose(float k)
+        {
+            if (!falling)
+            {
+                falling = true;
+                agonyFrom = model.localPosition;
+                agonyTurn = model.localRotation;
+            }
+            model.localPosition = agonyFrom + Vector3.down * (k * k * 2.2f);
+            model.localRotation = Quaternion.Euler(0f, k * k * 540f, 0f) * agonyTurn * Quaternion.Euler(k * 14f, 0f, k * 25f);
+            rotor.localRotation = Quaternion.Euler(0f, (sway + k) * 900f, 0f);
+        }
     }
 }

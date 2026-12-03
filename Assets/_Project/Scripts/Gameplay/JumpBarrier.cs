@@ -49,7 +49,8 @@ namespace RecruitRush
                 if (squad.GroundedBetween(p.z, prevZ))
                 {
                     done = true;
-                    int kills = Mathf.Min(squad.Count, Mathf.Max(2, Mathf.CeilToInt(squad.Count * 0.3f)));
+                    // A flat 30 plus a fifth of the squad: it hurts a small squad and a big one alike.
+                    int kills = Mathf.Min(squad.Count, 30 + Mathf.CeilToInt(squad.Count * 0.2f));
                     squad.SetCount(squad.Count - kills, new Vector3(sp.x, 0.4f, p.z));
                     Fx.Sparks(new Vector3(sp.x, 0.5f, p.z), sparkColor, 12);
                     Sfx.Boom(0.7f);

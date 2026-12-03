@@ -62,6 +62,29 @@ namespace RecruitRush
         protected abstract IEnumerator Attack();
         protected virtual void Aim(float dt) { }
 
+        /// <summary>The part that flinches when hit (squashes for a moment); null: no flinch.</summary>
+        protected virtual Transform Visual => null;
+        /// <summary>Death throes, k from 0 to 1 over the agony: how the wreck moves before the big blast.</summary>
+        protected virtual void AgonyPose(float k) { }
+        /// <summary>The big blast has gone off: the wreck pops out over the next 0.4 s.</summary>
+        protected virtual void OnFinale() { }
+
+        // Hit flinch: a short squash, at most every FlinchGap seconds, so steady fire doesn't turn into a jitter.
+        const float FlinchTime = 0.12f, FlinchGap = 0.22f;
+        float flinch = -1f, flinchReady;
+        Vector3 visualScale;
+
+        void Flinch(float dt)
+        {
+            var v = Visual;
+            if (!v || flinch < 0f) return;
+            flinch += dt;
+            float k = Mathf.Clamp01(flinch / FlinchTime);
+            float squash = Mathf.Sin(k * Mathf.PI) * 0.06f;
+            v.localScale = new Vector3(visualScale.x * (1f + squash * 0.5f), visualScale.y * (1f - squash), visualScale.z * (1f + squash * 0.5f));
+            if (k >= 1f) flinch = -1f;
+        }
+
         void InitHpBar()
         {
             hpBar.localPosition = new Vector3(0f, barHeight, 0f);
@@ -84,6 +107,12 @@ namespace RecruitRush
             Hp = Mathf.Max(0f, Hp - damage);
             pendingDamage += damage;
             UpdateBar();
+            if (Visual && Time.time >= flinchReady)
+            {
+                if (flinch < 0f) visualScale = Visual.localScale;
+                flinch = 0f;
+                flinchReady = Time.time + FlinchGap;
+            }
             if (Random.value < 0.15f)
                 Fx.Sparks(transform.position + new Vector3(Random.Range(-halfWidth, halfWidth) * 0.7f, Random.Range(0.8f, hitHeight * 1.5f), -depth),
                     new Color(1f, 0.8f, 0.4f), 3);
@@ -128,6 +157,7 @@ namespace RecruitRush
                 popTimer = 0f;
             }
 
+            if (Alive) Flinch(Time.deltaTime); // also while the world is stopped, so no squash is left frozen
             var gm = GameManager.I;
             if (!Alive || squad == null || !gm || gm.WorldSpeed <= 0f) return;
             float dt = Time.deltaTime;
@@ -137,10 +167,25 @@ namespace RecruitRush
             Aim(dt);
 
             if (p.z - squad.transform.position.z > attackRange || squad.Count <= 0) return;
+            if (attacking) return;
+            if (restTimer > 0f) { restTimer -= dt; return; }
             fireTimer += dt;
             if (fireTimer < interval) return;
             fireTimer = 0f;
-            StartCoroutine(Attack());
+            StartCoroutine(RunAttack());
+        }
+
+        /// <summary>Attacks never come back to back: at least <see cref="AttackGap"/> seconds after one ends.</summary>
+        const float AttackGap = 1f;
+        float restTimer;
+        bool attacking;
+
+        IEnumerator RunAttack()
+        {
+            attacking = true;
+            yield return StartCoroutine(Attack());
+            attacking = false;
+            restTimer = AttackGap;
         }
 
         /// <summary>Which attack comes next: bosses cycle through their moves instead of spamming one.</summary>
@@ -200,6 +245,8 @@ namespace RecruitRush
         protected virtual void Die()
         {
             Alive = false;
+            if (flinch >= 0f && Visual) Visual.localScale = visualScale; // a flinch cut short leaves no squash behind
+            flinch = -1f;
             hpBar.gameObject.SetActive(false);
             StartCoroutine(DeathSequence());
             Died?.Invoke();
@@ -235,6 +282,7 @@ namespace RecruitRush
             for (float t = 0f; t < agony; t += Time.deltaTime)
             {
                 transform.position = home + Random.insideUnitSphere * 0.12f;
+                AgonyPose(t / agony);
                 Blink(Mathf.Repeat(t * 12f, 1f) < 0.35f);
                 if (t > blasts * 0.18f)
                 {
@@ -257,6 +305,7 @@ namespace RecruitRush
             Haptics.Heavy();
             var gm = GameManager.I;
             if (gm && gm.Cam) gm.Cam.Shake(0.8f);
+            OnFinale();
 
             // 3) Pop: swell, then spin and shrink to nothing.
             Vector3 s0 = transform.localScale;
