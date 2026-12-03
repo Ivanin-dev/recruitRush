@@ -38,6 +38,7 @@ namespace RecruitRush
             float d = g.radius * 2f + 0.8f;
             g.pad.localScale = new Vector3(d, g.pad.localScale.y, d);
             g.valueTag.Init("+" + value);
+            MeshMerge.Under(g.valueTag.transform); // after Init: it stretches the plate to the text
             return g;
         }
 

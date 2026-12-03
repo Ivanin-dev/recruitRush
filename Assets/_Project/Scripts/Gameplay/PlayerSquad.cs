@@ -9,6 +9,7 @@ namespace RecruitRush
         class Unit
         {
             public Transform root;
+            public SoldierView view;
             public float phase;
             /// <summary>Still running in from <see cref="SpawnFrom"/> (moves at running speed, not snapped to its slot).</summary>
             public bool runIn;
@@ -148,7 +149,37 @@ namespace RecruitRush
             int want = Mathf.Min(n, maxVisible);
             while (units.Count < want) SpawnUnit();
             while (units.Count > want) KillUnit(units.Count - 1, hitFrom);
+            ApplyQuality();
             CountChanged?.Invoke(n);
+        }
+
+        int appliedCount = -1, appliedLevel = -1;
+
+        void OnEnable() => Quality.Changed += ApplyQuality;
+
+        void OnDisable() => Quality.Changed -= ApplyQuality;
+
+        /// <summary>
+        /// Only the outer ranks of the crowd cast a shadow (<see cref="Quality.SquadShadowCasters"/> of them: the inner
+        /// soldiers' shadows fall on their neighbours) and only the outer ranks animate (<see cref="Quality.SquadAnimated"/>).
+        /// The soldiers are laid out in a spiral, so the last in the list stand on the rim; the commander (the first)
+        /// always casts and animates.
+        /// </summary>
+        void ApplyQuality()
+        {
+            // SetCount runs often, mostly with the same visible units: only a new head count or level changes anything.
+            if (units.Count == appliedCount && Quality.Level == appliedLevel) return;
+            appliedCount = units.Count;
+            appliedLevel = Quality.Level;
+            int firstCaster = Mathf.Max(1, units.Count - Quality.SquadShadowCasters);
+            int firstAnimated = Mathf.Max(1, units.Count - Quality.SquadAnimated);
+            for (int i = 0; i < units.Count; i++)
+            {
+                var view = units[i].view;
+                if (!view) continue;
+                view.CastShadows(i == 0 || i >= firstCaster);
+                view.Animate(i == 0 || i >= firstAnimated);
+            }
         }
 
         /// <summary>
@@ -233,7 +264,7 @@ namespace RecruitRush
             root.position = runIn
                 ? SpawnFrom.Value + new Vector3(Random.Range(-1.5f, 1.5f), 0f, Random.Range(-1f, 1f))
                 : transform.position + Formation.Slot(units.Count, Spacing) * 0.3f;
-            var u = new Unit { root = root, phase = Random.value * 10f, runIn = runIn };
+            var u = new Unit { root = root, view = root.GetComponent<SoldierView>(), phase = Random.value * 10f, runIn = runIn };
             units.Add(u);
             Pop.Play(root, 0f);
         }

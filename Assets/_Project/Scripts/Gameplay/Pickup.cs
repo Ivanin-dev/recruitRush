@@ -25,6 +25,7 @@ namespace RecruitRush
             p.value = value;
             p.squad = squad;
             p.label.text = "+" + value;
+            MeshMerge.Under(p.transform);
             return p;
         }
 

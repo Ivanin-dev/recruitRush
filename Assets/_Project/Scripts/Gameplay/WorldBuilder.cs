@@ -102,6 +102,10 @@ namespace RecruitRush
         void Awake()
         {
             instance = this;
+            // The road is a couple of hundred cubes: drawn as one mesh per material. The corridor walls move, so they
+            // merge among themselves. Done before MapLook takes the world, so a map paints the merged meshes.
+            if (walls) MeshMerge.Under(walls);
+            MeshMerge.Under(transform, walls);
             look = new MapLook(transform);
         }
 
