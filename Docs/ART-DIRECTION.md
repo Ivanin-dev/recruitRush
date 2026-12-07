@@ -18,7 +18,7 @@ Where a file or class is named without a tag, it exists in the project.
 | 2 | Haze over the track | **Partly fixed.** Fog is already 95-175 m `[code]`, not 45-120. Still wrong: fog end (175) is beyond the camera far clip (160) `[code]`; fog colour is cool (0.86, 0.92, 0.98) while the ground is warm; background is a blue `Sky` (0.62, 0.83, 1.0) `[code]`, so fog and background disagree. See §2-3. |
 | 3 | Flat lighting | **Open.** Sun 1.55, Trilight ambient, shadows 50 m `[code]`. Needs a device check. See §3. |
 | 4 | Three lane colours fight | **Fixed.** Lanes use one `M_World_LaneSlab` value (0.76, 0.76, 0.75) `[code]`; meaning is carried by objects. |
-| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, unit prefabs]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/` (`SoldierUnit`, `CommanderUnit`, `Enemy*`) with the model nested in it. |
+| 5 | Squad and enemies look the same | **Open.** Player and enemy use different prefabs: `TT_ww1_demo_british_A` and `TT_ww1_demo_german_A`, heavy `german_B` `[code, unit prefabs]`. Whether they share a material or atlas is **to verify in the prefabs**. Each unit is a prefab in `Prefabs/Units/` (`SoldierUnit`, `CommanderUnit`) or `Prefabs/Enemies/` (`Enemy*`) with the model nested in it. |
 | 6 | Units float, no contact shadows | **Open.** Shadow distance 50, map 1024, one cascade, soft shadows off `[code, Mobile_RPAsset.asset]`. No blob shadows yet. |
 | 7 | Random scatter along the road | **Fixed.** `WorldBuilder.Decorate` lays out a field camp: fixed building positions, small props mixed between them `[code]`. See §5. |
 | 8 | Gates and crates are boxes with text | **Partly fixed.** The right lane is a prisoner cage and strapped upgrade loads (§6). Gate icons and HP bars are `[new]`. |
@@ -37,7 +37,7 @@ Each topic has one owner. Do not set the same value in a second place.
 | Camera pose, zoom, shake | `Gameplay/CameraFollow.cs` | The camera pose from `ProjectSetup` (height 12.5, pitch 50) is replaced by `CameraFollow.Snap()`. |
 | Shadows, render scale, MSAA | `Settings/Mobile_RPAsset.asset` | |
 | Ground, road, lanes, walls, props, colours | `Prefabs/World.prefab`, `Prefabs/Decor/`, `Materials/World/` | `Gameplay/WorldBuilder.cs` keeps the road width used by gameplay and lays out the roadside camp. |
-| Unit looks | `Prefabs/SoldierUnit`, `CommanderUnit`, `Enemy*`, `Boss*` | Model, size, gear and markers are set in the prefab. |
+| Unit looks | `Prefabs/Units/` (`SoldierUnit`, `CommanderUnit`), `Prefabs/Enemies/Enemy*`, `Prefabs/Bosses/Boss*` | Model, size, gear and markers are set in the prefab. |
 | Interface | `Prefabs/UI/`, `Resources/UiTheme.asset` | See UI-HUD.md. |
 
 ---
@@ -143,7 +143,7 @@ Still to add `[new]`:
 - Between them: crates, tyres, rocks, a brick and a log, dealt from a shuffled deck so they never pile up by kind. Weights and sizes are set on `World.prefab` (`Props`). A few rocks farther out (`Far Rocks`).
 - The nearest edge of any object stays at |x| ≥ 11.15 `[code]`; the barriers reach 11.13.
 - No mountains: tried and rejected.
-- The old `DecorCrates`, `DecorSandbags`, `DecorBarrels`, `DecorTent`, `DecorHedgehog` and `DecorTower` prefabs are no longer used.
+- The old `DecorCrates`, `DecorSandbags`, `DecorBarrels`, `DecorTent`, `DecorHedgehog` and `DecorTower` prefabs were removed.
 - **Not in the repository:** the small props use meshes from two free Asset Store packs, "LowPoly Environment Pack" (k0rveen) and "Lowpoly Wasteland Props" (Evgenia), and muted crate, tyre and brick textures in `Assets/Lowpoly_Wasteland_Props/RecruitRush/`. Without those folders the camp buildings show and the small props are invisible.
 
 Nothing red or blue in the surroundings: those colours belong to gameplay.
@@ -282,7 +282,7 @@ Order is "most effect for least work". File and class names are the existing one
 | Squad ground disc `[new]` | `Gameplay/PlayerSquad.cs` |
 | Blob shadows `[new]` | unit prefabs, `Gameplay/Enemy.cs` |
 | Gate beam, fill bar, rim `[new]` | `Gameplay/ShootableGate.cs` (check `ArchKit.cs` first) |
-| Right lane HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/UpgradeCrate*.prefab` |
+| Right lane HP bar `[new]` | `Gameplay/UpgradeCrate.cs`, `Prefabs/Lane/UpgradeCrate*.prefab` |
 | Enemy readability: rifleman marker, heavy scale, shield sparks | `Gameplay/Enemy.cs` |
 | Barrel colour, barricade stages | `Gameplay/ExplosiveBarrel.cs`, `Gameplay/Barricade.cs` |
 

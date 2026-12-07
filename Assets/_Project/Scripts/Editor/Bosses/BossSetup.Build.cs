@@ -12,7 +12,7 @@ namespace RecruitRush.EditorTools
         const string Meshes = Root + "/Meshes/Bosses";
         const string Textures = Root + "/Textures/Bosses";
         const string Materials = Root + "/Materials/Objects";
-        const string Prefabs = Root + "/Prefabs";
+        const string Prefabs = Root + "/Prefabs/Bosses";
 
         // The giant's lenses and crest, measured on its head mesh (prefab space, model facing +Z).
         static readonly Vector3 EyeLeft = new(-0.3f, 3.06f, 1.0f), EyeRight = new(0.3f, 3.06f, 1.0f);
@@ -177,7 +177,7 @@ namespace RecruitRush.EditorTools
             var bones = new[] { Bone("Bip001 L UpperArm"), Bone("Bip001 R UpperArm"), Bone("Bip001 Spine"), Bone("Bip001 Head") };
             var visor = root.transform.Find("Soldier/Visor");
             var glow = visor ? visor.GetComponent<MeshRenderer>().sharedMaterial
-                : AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/M_BossJuggernaut_Visor.mat");
+                : AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/Units/M_BossJuggernaut_Visor.mat");
             if (!glow)
             {
                 var found = AssetDatabase.FindAssets("M_BossJuggernaut_Visor t:Material");

@@ -111,15 +111,18 @@ namespace RecruitRush.EditorTools
         static System.Collections.Generic.IEnumerable<System.Reflection.FieldInfo> ObjectPrefabFields =>
             typeof(GameAssets).GetFields().Where(f => typeof(IPrefabParts).IsAssignableFrom(f.FieldType));
 
-        /// <summary>Fills empty slots from Prefabs/; assigned ones are left alone.</summary>
+        /// <summary>Fills empty slots from Prefabs/ and its subfolders, by file name; assigned ones are left alone.</summary>
         static void AssignObjectPrefabs(GameAssets assets)
         {
             foreach (var f in ObjectPrefabFields)
             {
                 if (f.GetValue(assets) as UnityEngine.Object) continue;
                 string folder = typeof(IScreenPrefab).IsAssignableFrom(f.FieldType) ? "Prefabs/UI" : "Prefabs";
-                string path = $"{Root}/{folder}/{char.ToUpperInvariant(f.Name[0])}{f.Name.Substring(1)}.prefab";
-                f.SetValue(assets, AssetDatabase.LoadAssetAtPath(path, f.FieldType));
+                string name = char.ToUpperInvariant(f.Name[0]) + f.Name.Substring(1);
+                string path = AssetDatabase.FindAssets($"t:Prefab {name}", new[] { $"{Root}/{folder}" })
+                    .Select(AssetDatabase.GUIDToAssetPath)
+                    .FirstOrDefault(p => Path.GetFileNameWithoutExtension(p) == name);
+                f.SetValue(assets, path == null ? null : AssetDatabase.LoadAssetAtPath(path, f.FieldType));
             }
         }
 

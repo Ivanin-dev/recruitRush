@@ -4,7 +4,7 @@ namespace RecruitRush
 {
     /// <summary>
     /// Barricade closing a side corridor. While it stands, that corridor's conveyor is frozen.
-    /// The look (planks, posts, HP plate and text) lives in Prefabs/Barricade.prefab, referenced by GameAssets.
+    /// The look (planks, posts, HP plate and text) lives in Prefabs/Lane/Barricade.prefab, referenced by GameAssets.
     /// </summary>
     public class Barricade : Target, IPrefabParts
     {
