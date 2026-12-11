@@ -22,7 +22,10 @@ namespace RecruitRush
         ResultView result;
         ShopView shop; // null when its prefab is missing or incomplete
         PauseView pause;
+        FrontView front; // null when its prefab is missing or incomplete
         int coins;
+
+        public TutorialView Tutorial { get; private set; }
 
         public static GameUI Create()
         {
@@ -55,13 +58,22 @@ namespace RecruitRush
 
             Hud = HudView.Create(safe, root, OpenPause);
             lobby = LobbyView.Create(safe, root, Hud.Coins, OnPlay, OnBuy, OpenSettings,
-                ShopView.CanCreate ? OpenShop : null);
+                ShopView.CanCreate ? OpenShop : null, FrontView.CanCreate ? OpenFront : null);
+            Tutorial = TutorialView.Create(root);
             result = ResultView.Create(safe, root, Hud.Coins);
             shop = ShopView.Create(safe, root, Hud.Coins, CloseShop, () => SetCoins(MetaProgress.Coins, false));
+            if (FrontView.CanCreate)
+            {
+                front = FrontView.Create(root, OnPlay, CloseFront);
+                front.transform.SetAsFirstSibling(); // under the safe area: the coin counter stays over the map
+            }
             pause = PauseView.Create(safe, ClosePause, () =>
             {
                 ClosePause();
-                if (GameManager.I) GameManager.I.Reload();
+                var gm = GameManager.I;
+                if (!gm) return;
+                if (gm.Current == GameManager.State.Playing) Analytics.LevelRestart(gm.Level);
+                gm.Reload();
             });
             Hud.Coins.transform.SetAsLastSibling();
         }
@@ -152,6 +164,11 @@ namespace RecruitRush
                 shop.Close();
                 SetWorldUiVisible(true);
             }
+            if (front && front.Visible) // PLAY on the map
+            {
+                front.Hide();
+                SetWorldUiVisible(true);
+            }
             lobby.Hide();
             Hud.SetCombatVisible(true);
         }
@@ -168,6 +185,7 @@ namespace RecruitRush
             lobby.Hide();
             SetWorldUiVisible(false);
             shop.Show(lobbyLevel);
+            Analytics.ShopOpen(lobbyLevel);
         }
 
         void CloseShop()
@@ -182,6 +200,33 @@ namespace RecruitRush
         public void RefreshShop()
         {
             if (shop) shop.Refresh();
+        }
+
+        // ---------------- Campaign map ----------------
+
+        void OpenFront()
+        {
+            if (Paused || !front || !lobby.Visible || result.gameObject.activeSelf) return;
+            lobby.Hide();
+            SetWorldUiVisible(false);
+            front.Show(lobbyLevel, lobbyTag);
+        }
+
+        /// <summary>After a win: the map opens over the fresh lobby and shows the ground gained.</summary>
+        public void PresentFront(int level)
+        {
+            if (!front || !FrontView.TakeAdvance(level)) return;
+            lobby.HideNow();
+            SetWorldUiVisible(false);
+            front.Show(level, lobbyTag, true);
+        }
+
+        void CloseFront()
+        {
+            if (!front || !front.Visible) return;
+            front.Hide();
+            lobby.Show(lobbyLevel, lobbyTag, 0.3f);
+            SetWorldUiVisible(true);
         }
 
         void OnPlay() => onPlay?.Invoke();
@@ -199,6 +244,14 @@ namespace RecruitRush
 
         public void RefreshLobby() => lobby.Refresh();
 
+        /// <summary>First launch only: asks about statistics over whatever is on screen.</summary>
+        public void AskConsent()
+        {
+            if (Analytics.Asked || !Art.Assets.consent) return;
+            SetWorldUiVisible(false);
+            ConsentView.Create(root, () => SetWorldUiVisible(true));
+        }
+
         // ---------------- Pause ----------------
 
         void OpenPause()
@@ -208,6 +261,7 @@ namespace RecruitRush
             Time.timeScale = 0f;
             Hud.HideBanner();
             SetWorldUiVisible(false);
+            Music.Duck(true);
             pause.Show();
         }
 
@@ -218,7 +272,7 @@ namespace RecruitRush
             else ClosePause();
         }
 
-        /// <summary>Lobby gear button: the pause card in settings mode (sound / vibration, CLOSE).</summary>
+        /// <summary>Lobby gear button: the pause card in settings mode (sound / music / vibration / stats, CLOSE).</summary>
         void OpenSettings()
         {
             if (Paused || result.gameObject.activeSelf) return;
@@ -232,6 +286,7 @@ namespace RecruitRush
         {
             Paused = false;
             Time.timeScale = 1f;
+            Music.Duck(false);
             pause.Hide();
             if (!result.gameObject.activeSelf) SetWorldUiVisible(true);
         }

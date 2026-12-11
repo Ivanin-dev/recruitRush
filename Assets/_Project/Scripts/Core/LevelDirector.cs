@@ -38,6 +38,8 @@ namespace RecruitRush
     /// </summary>
     public class LevelConfig
     {
+        public const float EliteReward = 1.5f;
+
         public int level;
         public LevelType type;
         public LevelMod mod;
@@ -226,7 +228,7 @@ namespace RecruitRush
                     pressureMul *= 0.9f;
                     break;
             }
-            if (c.beat == LevelBeat.Elite) { c.bossHp = Mathf.Round(c.bossHp * 1.2f / 10f) * 10f; c.rewardMul = 1.5f; }
+            if (c.beat == LevelBeat.Elite) { c.bossHp = Mathf.Round(c.bossHp * 1.2f / 10f) * 10f; c.rewardMul = LevelConfig.EliteReward; }
             if (c.beat == LevelBeat.Breather) c.bossHp = Mathf.Round(c.bossHp * 0.85f / 10f) * 10f;
             if (fails > 0) c.bossHp = Mathf.Round(c.bossHp * (1f - 0.06f * Mathf.Min(fails, 3)) / 10f) * 10f;
 
@@ -525,8 +527,10 @@ namespace RecruitRush
             }
             bool swap = Random.value < 0.5f;
             float w = WorldBuilder.HalfWidth - 0.5f, cx = WorldBuilder.HalfWidth * 0.5f;
-            ArchView.Pair(SpawnMarchGate(swap ? pair.Item2 : pair.Item1, -cx, w),
-                SpawnMarchGate(swap ? pair.Item1 : pair.Item2, cx, w));
+            var left = SpawnMarchGate(swap ? pair.Item2 : pair.Item1, -cx, w);
+            var right = SpawnMarchGate(swap ? pair.Item1 : pair.Item2, cx, w);
+            ArchView.Pair(left, right);
+            if (index == 0 && Tutorial.Active) Tutorial.Active.OnFirstGates(left, right);
         }
 
         ArchView SpawnMarchGate(GateKind k, float x, float width)

@@ -199,8 +199,11 @@ namespace RecruitRush
             // Both buttons wait for the ad: collecting x1 while it loads would run the coin flight twice.
             doubleButton.button.interactable = false;
             collect.button.interactable = false;
+            const string placement = "result_double";
+            Analytics.AdButton(placement);
             RewardedAds.Show(ok =>
             {
+                Analytics.AdResult(placement, ok);
                 if (!this || collecting) return; // the level was reloaded, or the reward is already collected
                 if (!ok)
                 {

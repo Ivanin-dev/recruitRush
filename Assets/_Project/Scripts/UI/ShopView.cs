@@ -461,6 +461,7 @@ namespace RecruitRush
                 return;
             }
             Debug.Log($"[SHOP] bought {def.id}, coins={MetaProgress.Coins}");
+            Analytics.ShopBuy(def.id, def.price);
             previewPending = held = false;
             position = selected;
             busy = true; // further taps wait for the celebration

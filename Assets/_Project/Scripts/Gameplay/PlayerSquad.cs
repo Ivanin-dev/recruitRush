@@ -75,6 +75,8 @@ namespace RecruitRush
         public float JumpHeight { get; private set; }
         /// <summary>High enough to clear ground hazards.</summary>
         public bool Airborne => JumpHeight > 0.5f;
+        /// <summary>From take-off until the rear rank has landed; another jump is ignored meanwhile.</summary>
+        public bool Jumping => jumpT >= 0f;
 
         /// <summary>
         /// The jump rolls through the squad as a wave: the front rank leaves the ground first, the rear rank last.
