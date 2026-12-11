@@ -68,9 +68,20 @@ namespace RecruitRush
         public WorldText worldText;
         public ShopView shop;
         public ShopStage shopStage;
+        public TutorialView tutorial;
+        public ConsentView consent;
+        public FrontView front;
 
         [Header("Soldier animation (the models are set in the unit prefabs)")]
         public RuntimeAnimatorController shooterAnimator;   // stands and fires
+
+        [Header("Music")]
+        [Tooltip("Loops, from Audio/Music. An empty slot keeps the previous theme playing.")]
+        public AudioClip lobbyMusic;
+        public AudioClip runMusic;
+        public AudioClip bossMusic;
+        public AudioClip winStinger;
+        public AudioClip loseStinger;
 
         [Header("Shop")]
         [Tooltip("Skins and maps on sale (Data/Shop).")]

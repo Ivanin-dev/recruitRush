@@ -38,6 +38,7 @@ namespace RecruitRush
             : 0f;
 
         int lastCount, runCoins;
+        float startedAt; // scaled time: pauses and tutorial freezes are not play time
 
         void Awake()
         {
@@ -47,6 +48,8 @@ namespace RecruitRush
             Art.Init(assets);
             Cosmetics.Init(assets.catalog);
             Sfx.Init();
+            Music.Init(assets);
+            Analytics.Init();
             Level = Mathf.Max(1, PlayerPrefs.GetInt(LevelKey, 1));
             if (int.TryParse(CommandLine.Value("-level"), out int forced)) Level = Mathf.Max(1, forced);
         }
@@ -86,10 +89,17 @@ namespace RecruitRush
             UI.SetStats(Squad);
             UI.AttachSquad(Squad);
             UI.ShowLobby(Level, Begin, BuyUpgrade, LevelCaption);
+            Music.Lobby();
             Squad.StatsChanged += () => UI.SetStats(Squad);
 
             Debug.Log($"[LEVEL] {Level}: {Config.type} mod={Config.mod} beat={Config.beat} boss={Config.boss} fails={Config.fails} duration={Config.duration}s segments={Config.segments.Count} cap={Config.activeCap} turrets={Config.turretTimes.Length} bossHp={Config.bossHp}");
             if (Debug.isDebugBuild && CommandLine.Has("-autoplay")) gameObject.AddComponent<AutoPilot>();
+            else
+            {
+                Tutorial.Create(gameObject, Level, Squad, UI, UI.Tutorial);
+                UI.PresentFront(Level);
+                UI.AskConsent();
+            }
         }
 
         void Update()
@@ -102,7 +112,8 @@ namespace RecruitRush
                     if (UI.Paused) break;
                     if (SwipeInput.Pressed)
                         Squad.Steer(SwipeInput.DeltaX01 * WorldBuilder.HalfWidth * 2f * steerSensitivity);
-                    DetectTap();
+                    if (Tutorial.Active && Tutorial.Active.Holding) tapStart = -1f; // the lesson makes the jump
+                    else DetectTap();
                     UI.SetProgress(Director.Time01, Director.FinalPhase);
                     break;
             }
@@ -131,13 +142,16 @@ namespace RecruitRush
             if (Current != State.Ready) return;
             Cosmetics.Revert(); // a run never starts in a look that is only being tried on
             Current = State.Playing;
+            startedAt = Time.time;
+            Analytics.LevelStart(Level, Config.fails);
             Squad.Firing = true;
+            Music.Run();
             UI.HideLobby();
             Cam.BlendToGame(); // starts together with the lobby UI exit so both land at once
             if (StartBanner != null)
             {
                 var th = UiTheme.Current;
-                UI.ShowBanner(StartBanner, Level == 1 ? th.blue : Unlocks.NewAt(Level) != null ? th.gold : th.red);
+                UI.ShowBanner(StartBanner, Unlocks.NewAt(Level) != null ? th.gold : th.red);
             }
         }
 
@@ -145,7 +159,7 @@ namespace RecruitRush
         string LevelCaption => Unlocks.NewAt(Level) ?? (Level >= 3 ? Config.Tag : null);
 
         /// <summary>Start-of-run banner: only news (an unlock) or an elite warning; the scenario tag lives under PLAY.</summary>
-        string StartBanner => Level == 1 ? "SWIPE TO STEER, TAP TO JUMP" : Unlocks.NewAt(Level) ?? (Config.beat == LevelBeat.Elite ? Config.Tag : null);
+        string StartBanner => Unlocks.NewAt(Level) ?? (Config.beat == LevelBeat.Elite ? Config.Tag : null);
 
         int StartCount => Config.startCount + MetaProgress.BonusSoldiers;
 
@@ -163,6 +177,7 @@ namespace RecruitRush
             }
             else Squad.SetBaseMultipliers(MetaProgress.DamageMul, MetaProgress.RateMul);
             UI.SetCoins(MetaProgress.Coins, false);
+            Analytics.UpgradeBuy(u.ToString(), MetaProgress.Level(u));
             return true;
         }
 
@@ -245,6 +260,7 @@ namespace RecruitRush
         {
             Boss = boss;
             Boss.Died += OnBossDied;
+            Music.Boss();
             Debug.Log($"[BOSS] spawned hp={boss.MaxHp}, squad={Squad.Count} {Weapons.Names[Squad.Tier]} rate x{Squad.FireRateMul:0.00} dmg x{Squad.DamageMul:0.00}");
             UI.ShowBanner("BOSS INCOMING!", UiTheme.Current.red);
         }
@@ -256,6 +272,8 @@ namespace RecruitRush
             Squad.Firing = false;
             Cam.Shake(0.7f);
             Sfx.Boom(3f);
+            Music.Win();
+            Analytics.LevelWin(Level, Time.time - startedAt, Squad.Count);
             Haptics.Heavy();
             StartCoroutine(SlowMotion());
             // Kill coins were already banked during the run; bank the level reward and chest now so they survive a quit.
@@ -315,6 +333,8 @@ namespace RecruitRush
             if (count > 0 || Current != State.Playing) return;
             Current = State.Lose;
             Squad.Firing = false;
+            Music.Lose();
+            ReportLoss();
             PlayerPrefs.SetInt(FailsLevelKey, Level);
             PlayerPrefs.SetInt(FailsKey, Config.fails + 1);
             PlayerPrefs.Save();
@@ -323,6 +343,14 @@ namespace RecruitRush
                 win = false, level = Level, survivors = 0, kills = Kills, reward = 0, runCoins = runCoins,
                 coinsBefore = MetaProgress.Coins, tip = Tips[Random.Range(0, Tips.Length)]
             }, null));
+        }
+
+        void ReportLoss()
+        {
+            float time = Time.time - startedAt;
+            if (Director.Marching) Analytics.LevelLose(Level, time, "march", Director.March01 * 100f);
+            else if (Boss) Analytics.LevelLose(Level, time, "boss", (1f - Boss.Hp / Mathf.Max(1f, Boss.MaxHp)) * 100f);
+            else Analytics.LevelLose(Level, time, Director.FinalPhase ? "final" : "defense", Director.Time01 * 100f);
         }
 
         IEnumerator ShowResult(ResultInfo info, System.Action<int> onCollect)

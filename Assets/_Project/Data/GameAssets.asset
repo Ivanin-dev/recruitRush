@@ -64,5 +64,13 @@ MonoBehaviour:
   worldText: {fileID: 5359504028432408893, guid: d9e38b57ce4932a499d22adb4c21549f, type: 3}
   shop: {fileID: 4930954846354385870, guid: 9761783c5585011478fb0b1dedf5d0bb, type: 3}
   shopStage: {fileID: 6449954041730890203, guid: 83873de3eef3ddc4aa79bb197f68925e, type: 3}
+  tutorial: {fileID: 9133084932766217714, guid: 05f85f1f82629b3439d1387ad246d974, type: 3}
+  consent: {fileID: 3908647443515988350, guid: 8e4358cf2d79b344ca7f4035a8514921, type: 3}
+  front: {fileID: 3671767340443902184, guid: 63116af36f4006e44baf7b3f0d6484b4, type: 3}
   shooterAnimator: {fileID: 9100000, guid: ea8fd072e7d10ab4aae165ecb726d798, type: 2}
+  lobbyMusic: {fileID: 8300000, guid: 81c0b23529b0b1947a2c335add92ee13, type: 3}
+  runMusic: {fileID: 8300000, guid: b1eb60645dfc4da449a31b5b340a0493, type: 3}
+  bossMusic: {fileID: 8300000, guid: 0a8228e5165512548aa8e4e0329f45db, type: 3}
+  winStinger: {fileID: 8300000, guid: d4903285fd483384f9a6fcd9aca0dfa9, type: 3}
+  loseStinger: {fileID: 8300000, guid: f6d386bb2493ec247b9e5ae52a40d8fa, type: 3}
   catalog: {fileID: 11400000, guid: bca916edfd8016743abaf860b29e4b29, type: 2}

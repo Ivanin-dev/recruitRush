@@ -18,7 +18,6 @@ namespace RecruitRush
         [SerializeField] GameObject shockwave;
 
         Animator animator;
-        bool hinted;
         Transform footL, footR;
         bool liftedL, liftedR;
         static readonly Color Dust = new(0.62f, 0.55f, 0.45f);
@@ -128,7 +127,6 @@ namespace RecruitRush
             front.y = 0f;
             ExplosionFX.Spawn(front, 2f, true);
             var gm = GameManager.I;
-            if (gm && gm.Level <= 2 && !hinted) { hinted = true; gm.UI.ShowBanner("TAP TO JUMP THE SHOCKWAVE!", UiTheme.Current.orange); }
             var ring = Instantiate(shockwave).transform;
             ring.name = "Shockwave";
             ring.position = front + Vector3.up * 0.08f;
@@ -139,6 +137,7 @@ namespace RecruitRush
             {
                 float r = Mathf.Lerp(1f, reach, t / travel) * 2f;
                 ring.localScale = new Vector3(r, 0.03f, r);
+                if (Tutorial.Active) Tutorial.Active.OnShockwave(ring, travel - t);
                 if (Alive && t < 0.35f) Lean(Mathf.Lerp(20f, 0f, Mathf.SmoothStep(0f, 1f, t / 0.35f)), Mathf.Lerp(-0.1f, 0f, t / 0.35f));
                 yield return null;
             }

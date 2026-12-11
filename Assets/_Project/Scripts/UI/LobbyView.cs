@@ -12,7 +12,7 @@ namespace RecruitRush
     ///   where am I going → level road (5 nodes, chest milestones) + "CHEST IN N"
     ///   what can I do now → PLAY (thumb zone) and the affordable upgrade (red dot, green price)
     ///   what do I have   → coins (shared HUD counter, top-right)
-    /// Layout: [gear] ............ [coins] / level road / (squad) / hand hint / PLAY / dock of three upgrade tiles.
+    /// Layout: [gear] ............ [coins] / level road / (squad) / PLAY / dock of three upgrade tiles.
     /// Soft indigo gradients at the top and bottom keep text readable without panels. Enters with a short stagger,
     /// leaves in sync with the camera glide on PLAY.
     /// Layout and look live in Prefabs/UI/Lobby.prefab (referenced by GameAssets); colours come from UiTheme.
@@ -78,14 +78,6 @@ namespace RecruitRush
         [SerializeField] TextMeshProUGUI playSub;
         [SerializeField] IdleHop playHop;
 
-        [Header("Drag hint (first levels)")]
-        [SerializeField] RectTransform hand;
-        [Tooltip("Distance to each side.")]
-        [SerializeField] float handRange = 90f;
-        [SerializeField] float handSpeed = 2.4f;
-        [Tooltip("Degrees at the ends of the swing.")]
-        [SerializeField] float handTilt = 8f;
-
         [Header("Upgrade dock")]
         [Tooltip("Squad, damage, fire rate.")]
         [SerializeField] UpgradeTile[] tiles;
@@ -99,6 +91,11 @@ namespace RecruitRush
         [Tooltip("Something unlocked since then and not looked at yet.")]
         [SerializeField] GameObject shopDot;
 
+        [Header("Campaign map")]
+        [Tooltip("Opens the map. Not part of IsWired: a broken button must not take the lobby down with it.")]
+        [SerializeField] TactileButton front;
+        [SerializeField] GameObject frontSlot;
+
         [Header("Enter / exit")]
         [SerializeField] float enterDuration = 0.42f;
         [SerializeField] float exitDuration = 0.3f;
@@ -106,22 +103,20 @@ namespace RecruitRush
 
         readonly List<GameObject> spawned = new();
         Vector2[] slideRest;
-        Vector2 handRest;
-        Quaternion handRestRotation;
         float playSubSize;
         CoinCounter coins;
         CoinFlight flight;
         Func<MetaUpgrade, bool> onBuy;
-        Action onPlay, onSettings, onShop;
+        Action onPlay, onSettings, onShop, onFront;
         bool hiding, entering;
-        float animT, handT, inputDelay;
+        float animT, inputDelay;
         int level;
 
         public bool IsWired
         {
             get
             {
-                if (!(group && settings && road.IsWired && chestText && play && play.IsWired && playSub && playHop && hand &&
+                if (!(group && settings && road.IsWired && chestText && play && play.IsWired && playSub && playHop &&
                       tiles != null && tiles.Length == Order.Length && slides != null && shop && shop.IsWired && shopSlot &&
                       shopNew && shopDot)) return false;
                 foreach (var tile in tiles)
@@ -136,7 +131,8 @@ namespace RecruitRush
 
         /// <param name="onShop">Null = there is no shop to open: its button stays hidden.</param>
         public static LobbyView Create(RectTransform safe, RectTransform root, CoinCounter coins, Action onPlay,
-            Func<MetaUpgrade, bool> onBuy, Action onSettings, Action onShop = null)
+            Func<MetaUpgrade, bool> onBuy, Action onSettings, Action onShop = null,
+            Action onFront = null)
         {
             var v = Instantiate(Art.Assets.lobby, safe);
             v.name = "Lobby";
@@ -144,6 +140,7 @@ namespace RecruitRush
             v.onBuy = onBuy;
             v.onSettings = onSettings;
             v.onShop = onShop;
+            v.onFront = onFront;
             v.coins = coins;
             v.flight = CoinFlight.Create(root);
             v.Bind();
@@ -156,6 +153,7 @@ namespace RecruitRush
             settings.onClick.AddListener(() => onSettings?.Invoke());
             play.OnClick(() => onPlay?.Invoke());
             if (shop) shop.OnClick(() => onShop?.Invoke());
+            if (front) front.OnClick(() => onFront?.Invoke());
             for (int i = 0; i < tiles.Length; i++)
             {
                 int idx = i;
@@ -164,8 +162,6 @@ namespace RecruitRush
 
             slideRest = new Vector2[slides.Length];
             for (int i = 0; i < slides.Length; i++) slideRest[i] = slides[i].rect.anchoredPosition;
-            handRest = hand.anchoredPosition;
-            handRestRotation = hand.localRotation;
             playSubSize = playSub.fontSize;
 
             var templates = new Component[]
@@ -256,6 +252,7 @@ namespace RecruitRush
             this.inputDelay = inputDelay;
             group.blocksRaycasts = inputDelay <= 0f;
             if (shopSlot) shopSlot.SetActive(onShop != null && level >= Unlocks.Shop);
+            if (frontSlot) frontSlot.SetActive(onFront != null);
             // Long scenario captions stay on one line: TMP auto-size shrinks them inside the PLAY button.
             playSub.text = string.IsNullOrEmpty(tag) ? "LEVEL " + level : "LEVEL " + level + "  " + tag;
             playSub.enableAutoSizing = false;
@@ -266,7 +263,6 @@ namespace RecruitRush
                 playSub.fontSizeMin = playSubSize * 0.5f;
                 playSub.enableAutoSizing = true;
             }
-            hand.gameObject.SetActive(level <= 2);
             BuildRoad();
             Refresh();
             // Stagger idle hops so PLAY and the tiles never jump at the same moment.
@@ -290,6 +286,13 @@ namespace RecruitRush
             entering = false;
             animT = 0f;
             group.blocksRaycasts = false;
+        }
+
+        /// <summary>Gone without the exit animation: another screen is covering the lobby from its first frame.</summary>
+        public void HideNow()
+        {
+            hiding = entering = false;
+            gameObject.SetActive(false);
         }
 
         public void Refresh()
@@ -333,14 +336,6 @@ namespace RecruitRush
                 inputDelay -= dt;
                 if (inputDelay <= 0f) group.blocksRaycasts = true;
             }
-            if (hand.gameObject.activeSelf && !hiding)
-            {
-                handT += dt;
-                float swing = Mathf.Sin(handT * handSpeed);
-                hand.anchoredPosition = handRest + new Vector2(swing * handRange, 0f);
-                hand.localRotation = handRestRotation * Quaternion.Euler(0f, 0f, swing * -handTilt);
-            }
-
             if (entering)
             {
                 animT += dt;
